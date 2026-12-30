@@ -298,6 +298,16 @@ export class ChipPile {
     this.chips.forEach((chip, i) => { if (chip.place !== i) chip.slideTo(...this.spot(chip, i)); });
   }
 
+  // Chips come up through the felt, one after another.
+  rise() {
+    this.chips.forEach((chip, i) => {
+      chip.y.value = -1.4;
+      chip.y.airborne = false;
+      const { floor } = chip.y;
+      chip.at(0.1 + i * 0.018, () => chip.y.toss(floor, 0.34));
+    });
+  }
+
   spot(chip, i) { chip.place = i; return this.slot(i); }
 
   // Swap lots of chips for fewer big ones. The total stays the same.

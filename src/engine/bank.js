@@ -14,4 +14,11 @@ export class Bank {
 
   give(n) { whole(n); this.chips += n; }
   get broke() { return this.chips < CONFIG.bank.brokeBelow; }
+
+  // Too few chips to bet with? The host tops you up. Returns how many were given.
+  rescue() {
+    if (!this.broke) return 0;
+    this.give(CONFIG.bank.gift);
+    return CONFIG.bank.gift;
+  }
 }

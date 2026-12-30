@@ -1,48 +1,59 @@
 import { CONFIG } from './config.js';
+import { Game } from './game.js';
+import { installBend } from './juice/bend.js';
 import { Stage } from './juice/stage.js';
 import { loadTuning } from './juice/tuning.js';
-import { BlackjackTable } from './tables/blackjack/blackjack.js';
 import { Lab } from './tables/lab/lab.js';
 import { buildTuningPanel } from './ui/tuningPanel.js';
 
 document.title = CONFIG.title;
 loadTuning();
+installBend();
 
 function start() {
   const query = new URLSearchParams(location.search);
+  const inLab = query.has('lab');
   const stage = new Stage(document.getElementById('game'), { position: [0, 9.6, 7.1], look: [0, 0, 0.55] });
   stage.addLights();
   const seed = query.has('seed') ? Number(query.get('seed')) >>> 0 : undefined;
-  const table = query.has('lab') ? new Lab(stage) : new BlackjackTable(stage, { seed });
-  stage.onFrame = () => table.update();
+  const game = inLab ? new Lab(stage) : new Game(stage, { seed });
+  stage.onFrame = (dt) => game.update(dt);
 
   const panel = document.getElementById('panel');
+  const toggle = document.getElementById('settings');
+  const showPanel = (on) => { panel.hidden = !on; toggle.setAttribute('aria-expanded', on); };
+  showPanel(inLab);
+  toggle.addEventListener('click', () => { toggle.blur(); showPanel(panel.hidden); });
   buildTuningPanel(panel, {
     onQualityChange: () => stage.governor.reset(),
     getStats: () => stage,
-    link: query.has('lab') ? ['./', 'Back to blackjack'] : ['?lab', 'Open the playground'],
+    link: inLab ? ['./', 'Back to the village'] : ['?lab', 'Open the playground'],
   });
 
   window.addEventListener('pointerdown', () => stage.sound.wake(), true);
   window.addEventListener('keydown', (e) => {
     stage.sound.wake();
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;
-    if (e.code === 'KeyT') panel.hidden = !panel.hidden;
+    if (e.target.matches?.('input')) return;
+    if (e.code === 'KeyT') showPanel(panel.hidden);
     if (e.code === 'Space') {
-      if (e.target.closest?.('button, input, a')) return;
+      if (e.target.closest?.('button, a')) return;
       e.preventDefault();
       if (stage.director.skip()) return;
     }
-    table.onKey(e.code);
+    if (e.code.startsWith('Arrow')) e.preventDefault();
+    game.onKey(e.code);
   });
+  window.addEventListener('keyup', (e) => game.onKeyUp?.(e.code));
+  window.addEventListener('blur', () => game.onBlur?.());
   stage.start();
-  if (import.meta.env.DEV) window.lantern = { stage, table };
+  if (import.meta.env.DEV) window.lantern = { stage, game, table: game.table ?? game };
 }
 
 try { start(); } catch (error) {
   console.error(error);
   const p = document.createElement('p');
   p.className = 'oops';
-  p.textContent = 'The 3D table could not start. This game needs WebGL 2, so try an up-to-date browser with graphics acceleration turned on.';
+  p.textContent = 'The 3D village could not start. This game needs WebGL 2, so try an up-to-date browser with graphics acceleration turned on.';
   document.body.append(p);
 }

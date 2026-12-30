@@ -8,7 +8,7 @@ const SLIDERS = [
 
 export function buildTuningPanel(root, { onQualityChange, getStats, link }) {
   root.innerHTML = `
-    <header><h2>Tuning</h2><span id="fps"></span></header>
+    <header><h2>Settings</h2><span id="fps"></span></header>
     ${SLIDERS.map(([k, label, min, max]) => `
       <label class="slider"><span>${label}</span><output id="out-${k}"></output>
       <input type="range" id="in-${k}" min="${min}" max="${max}" step="0.05"></label>`).join('')}

@@ -26,7 +26,7 @@ const LABEL = { blackjack: 'Blackjack!', win: 'You win', push: 'Tie', lose: 'Dea
 
 // Shows what the blackjack engine decided. It never decides anything itself.
 export class BlackjackTable {
-  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32), bank = new Bank() } = {}) {
+  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32), bank = new Bank(), onStand = () => {} } = {}) {
     this.stage = stage;
     this.bank = bank;
     this.game = new Blackjack({ rng: createRng(seed) });
@@ -38,6 +38,7 @@ export class BlackjackTable {
     this.deck = new Deck3D(this.factory, 3.75, -1.3);
     this.updateDeck();
     stage.scene.add(this.deck.mesh);
+    this.rise = new Spring(0, { frequency: 1.9 }); // the deck: 0 = under the table, 1 = up
 
     this.rings = [0, 1].map(() => {
       const mesh = buildBetSpot(0, BET_Z, 0.62);
@@ -47,7 +48,6 @@ export class BlackjackTable {
     this.rings[1].mesh.visible = false;
     this.pile = new ChipPile(stage.chips, -4.35, 0.35, { columns: 2, perColumn: 9 });
     this.bets = [0, 1].map(() => new ChipPile(stage.chips, 0, BET_Z, { columns: 1, perColumn: 12 }));
-    this.pile.fill(bank.chips, 18);
 
     this.hands = []; // [{ cards: [Card3D], x, outcome }]
     this.dealer = { cards: [], x: 0, outcome: null };
@@ -58,7 +58,7 @@ export class BlackjackTable {
     this.queued = []; // bet clicks made while something was still moving
     this.revealing = false;
 
-    this.ui = new TableUi({ title: 'Blackjack', rules: RULES, onAction: (a) => this.act(a) });
+    this.ui = new TableUi({ title: 'Blackjack', rules: RULES, onAction: (a) => this.act(a), onStand });
     this.badges = { dealer: this.ui.createBadge(), hands: [this.ui.createBadge(), this.ui.createBadge()] };
     this.pointer = new CardPointer(stage);
     stage.canvas.addEventListener('pointerdown', () => stage.director.skip());
@@ -70,7 +70,30 @@ export class BlackjackTable {
 
   step(dt, time) {
     for (const c of this.allCards) c.step(dt, time);
+    this.deck.mesh.position.y = (this.rise.step(dt) - 1) * 1.8;
+    this.deck.mesh.visible = this.rise.value > 0.02;
     this.rings.forEach((r) => { r.mesh.position.x = r.x.step(dt); });
+  }
+
+  // The player sat down: deck and chips come up through the felt.
+  open() {
+    this.rise.target = 1;
+    this.pile.fill(this.bank.chips, 18);
+    this.pile.rise();
+    this.stage.sound.deal();
+  }
+
+  // The player is leaving. A hand still in play is given up.
+  * close() {
+    const { stage, game, pile, bets } = this;
+    this.queued = [];
+    if (game.forfeit()) for (const b of bets) if (b.total) yield* sweepAway(stage, b);
+    for (const b of bets) for (const chip of b.takeAll()) chip.vanish();
+    for (const chip of pile.takeAll()) chip.vanish();
+    this.bet = this.lastBet = 0;
+    stage.betHeat = 0;
+    this.rise.target = 0;
+    yield* this.clearTable();
   }
 
   // ------------------------------------------------------------- input
@@ -287,10 +310,10 @@ export class BlackjackTable {
     bank.give(returned);
     calmCards(winners);
 
-    if (bank.broke) {
-      this.ui.say(`Everyone has nights like this. Here are ${CONFIG.bank.gift} chips, on the house.`, 6);
-      bank.give(CONFIG.bank.gift);
-      this.fromDealer(CONFIG.bank.gift);
+    const gift = bank.rescue();
+    if (gift) {
+      this.ui.say(`Everyone has nights like this. Here are ${gift} chips, on the house.`, 6);
+      this.fromDealer(gift);
       yield 0.8;
     }
     yield* this.nextBet();

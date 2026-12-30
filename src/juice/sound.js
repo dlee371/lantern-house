@@ -99,5 +99,13 @@ export class Sound {
     [0, 4, 7, 12, 16].slice(0, size).forEach((n, i) => this.tone('triangle', 330 * 2 ** (n / 12), 330 * 2 ** (n / 12), 0.15, 0.9, 0.01, i * 0.035));
   }
   fire(length) { if (this.ready('fire', 0.2)) this.hiss('lowpass', 500, 1100, 0.3, length, 0.15, 0.7); }
+  step() { if (this.ready('step', 0.08)) { this.hiss('lowpass', 420, 160, 0.13, 0.05); this.tone('sine', 120 + Math.random() * 25, 70, 0.07, 0.05); } }
+  // Soft syllables while someone talks
+  blip() { if (this.ready('blip', 0.05)) { const f = 300 + SCALE[Math.floor(Math.random() * 5)] * 16; this.tone('triangle', f, f * 1.06, 0.08, 0.06, 0.008); } }
+  swoop(length, down) {
+    if (!this.ready('swoop', 0.2)) return;
+    this.hiss('bandpass', down ? 1500 : 260, down ? 220 : 1300, 0.3, length * 0.8, length * 0.25, 0.9);
+    this.tone('sine', down ? 260 : 82, down ? 65 : 220, 0.16, length * 0.9, 0.15);
+  }
   sweep() { if (this.ready('sweep', 0.1)) this.hiss('bandpass', 1300, 380, 0.25, 0.25, 0.05, 0.8); }
 }

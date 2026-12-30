@@ -71,6 +71,17 @@ export class Blackjack {
     return !hand.fromSplit && hand.cards.length === 2 && handValue(hand.cards).total === 21;
   }
 
+  // Chips that would be lost by walking away right now.
+  get atStake() { return this.phase === 'player' ? this.hands.reduce((n, h) => n + h.bet, 0) : 0; }
+
+  // Leaving in the middle of a hand gives up every bet on the table.
+  forfeit() {
+    const lost = this.atStake;
+    this.phase = 'betting';
+    this.hands = []; this.dealer = []; this.active = 0;
+    return lost;
+  }
+
   // What the player may do now, given the chips they have left.
   legalActions(chips) {
     const hand = this.hand;

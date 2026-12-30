@@ -9,7 +9,7 @@ export const QUAD_VERTEX = /* glsl */`
 // loose spiral. Drawn very small and stretched, which is cheap and stays soft.
 const FRAGMENT = /* glsl */`
   varying vec2 vUv;
-  uniform float time, heat, aspect;
+  uniform float time, heat, aspect, swirl;
   uniform vec3 deep, mid, bright, hotMid, hotBright;
   ${NOISE}
   // Each layer is turned a little, so the noise grid never shows.
@@ -27,7 +27,9 @@ const FRAGMENT = /* glsl */`
     c = mix(c, b, ribbon * (0.55 + 0.45 * heat));
     c *= 0.75 + 0.45 * heat;
     c *= 1.0 - 0.35 * smoothstep(0.7, 2.0, r);
-    gl_FragColor = vec4(c, 1.0);
+    // In the village this is just an evening sky
+    vec3 dusk = mix(vec3(0.20, 0.10, 0.16), vec3(0.018, 0.024, 0.085), smoothstep(0.55, 1.0, vUv.y));
+    gl_FragColor = vec4(mix(dusk, c, swirl), 1.0);
   }`;
 
 // Each game gets its own row. Roulette, baccarat and poker arrive later.
@@ -39,7 +41,7 @@ export class SwirlBackground {
   constructor(palette = PALETTES.blackjack) {
     this.target = new THREE.WebGLRenderTarget(320, 200, { type: THREE.HalfFloatType, depthBuffer: false });
     const colors = Object.fromEntries(Object.entries(palette).map(([k, v]) => [k, { value: new THREE.Color(v) }]));
-    this.uniforms = { time: { value: 0 }, heat: { value: 0 }, aspect: { value: 1.6 }, ...colors };
+    this.uniforms = { time: { value: 0 }, heat: { value: 0 }, aspect: { value: 1.6 }, swirl: { value: 1 }, ...colors };
     const quad = new THREE.PlaneGeometry(2, 2);
     this.scene = new THREE.Scene();
     this.scene.add(new THREE.Mesh(quad, new THREE.ShaderMaterial({

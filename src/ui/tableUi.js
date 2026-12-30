@@ -3,13 +3,13 @@
 const fmt = (n) => n.toLocaleString('en-US');
 
 export class TableUi {
-  constructor({ title, rules, onAction }) {
+  constructor({ title, rules, onAction, onStand }) {
     this.hud = document.getElementById('hud');
     this.bar = document.getElementById('bar');
     this.hud.innerHTML = `
       <h1>${title}</h1>
       <dl><div><dt>Chips</dt><dd id="chips"></dd></div><div><dt>Bet</dt><dd id="bet"></dd></div></dl>
-      <button id="rules-open">How to play</button>`;
+      <button id="rules-open">How to play</button> <button id="stand-up">Stand up</button>`;
 
     this.rules = document.createElement('dialog');
     this.rules.className = 'rules';
@@ -17,7 +17,12 @@ export class TableUi {
     this.toast = document.createElement('p');
     this.toast.className = 'toast';
     this.toast.setAttribute('role', 'status');
-    document.body.append(this.rules, this.toast);
+    this.leave = document.createElement('dialog');
+    this.leave.className = 'rules';
+    this.leave.innerHTML = `<h2>Leave this hand?</h2><p></p>
+      <form method="dialog"><button value="stay" class="main" autofocus>Keep playing</button> <button value="go">Leave and lose the bet</button></form>`;
+    document.body.append(this.rules, this.leave, this.toast);
+    this.hud.querySelector('#stand-up').addEventListener('click', (e) => { e.currentTarget.blur(); onStand(); });
     this.hud.querySelector('#rules-open').addEventListener('click', () => this.rules.showModal());
 
     this.bar.addEventListener('click', (e) => {
@@ -33,6 +38,13 @@ export class TableUi {
     if (this.shown[id] === value) return;
     this.shown[id] = value;
     this.hud.querySelector(`#${id}`).textContent = fmt(value);
+  }
+
+  confirmLeave(stake, onLeave) {
+    this.leave.querySelector('p').textContent = `The hand isn't finished. If you stand up now, you lose the ${fmt(stake)} chips you bet.`;
+    this.leave.returnValue = 'stay';
+    this.leave.onclose = () => { if (this.leave.returnValue === 'go') onLeave(); };
+    this.leave.showModal();
   }
 
   // Only touches the page when something really changed.

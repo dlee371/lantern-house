@@ -172,6 +172,17 @@ describe('shoe and bets', () => {
   });
 });
 
+describe('leaving mid-hand', () => {
+  it('gives up every bet on the table and allows a fresh deal', () => {
+    const g = game('8 6 8 10 3 5');
+    g.deal(100); g.act('split', RICH);
+    expect(g.atStake).toBe(200);
+    expect(g.forfeit()).toBe(200);
+    expect(g.atStake).toBe(0);
+    expect(() => g.deal(10)).not.toThrow();
+  });
+});
+
 // Standard published basic strategy for these rules, used to check the odds.
 function basicStrategy(g, chips) {
   const { cards: c } = g.hand;

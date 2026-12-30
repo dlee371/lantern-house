@@ -33,7 +33,7 @@ export class Stage {
     this.background = new SwirlBackground();
     this.scene.add(this.background.mesh);
     this.post = new PostEffects(this.renderer);
-    this.rig = new CameraRig(new THREE.PerspectiveCamera(36, 1, 0.5, 60), home);
+    this.rig = new CameraRig(new THREE.PerspectiveCamera(36, 1, 0.5, 130), home);
     this.camera = this.rig.camera;
 
     this.director = new Director();
@@ -51,6 +51,8 @@ export class Stage {
     this.flashColor = new THREE.Color(0, 0, 0);
     this.flashNow = new THREE.Color();
     this.flashLevel = 0;
+    this.tmpColor = new THREE.Color();
+    this.mood = 1;
 
     this.governor = new QualityGovernor({ slowFrameMs: CONFIG.graphics.slowFrameMs, levels: QUALITY.length });
     this.fps = 60;
@@ -81,15 +83,33 @@ export class Stage {
   }
 
   addLights() {
-    this.scene.add(new THREE.HemisphereLight('#fff1dc', '#3a2c4a', 1.5));
-    const sun = this.sun = new THREE.DirectionalLight('#fff2dd', 1.75);
-    sun.position.set(-4, 11, 4);
+    this.sky = new THREE.HemisphereLight();
+    const sun = this.sun = new THREE.DirectionalLight();
     sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536);
-    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 2, far: 22 });
-    sun.shadow.normalBias = 0.02;
     sun.shadow.radius = 3;
-    this.scene.add(sun);
+    this.scene.add(this.sky, sun, sun.target);
+    this.setMood(1);
+  }
+
+  // 0 = warm evening room, 1 = crisp light on the card table.
+  setMood(k) {
+    const mix = (a, b) => a + (b - a) * k;
+    const blend = (color, a, b) => color.set(a).lerp(this.tmpColor.set(b), k);
+    this.mood = k;
+    blend(this.sky.color, '#ffe6cc', '#fff1dc'); blend(this.sky.groundColor, '#6a4358', '#3a2c4a');
+    this.sky.intensity = mix(1.55, 1.5);
+    blend(this.sun.color, '#ffd9ab', '#fff2dd');
+    this.sun.intensity = mix(1.5, 1.75);
+    // The shadow picture stretches to cover the room, or tightens on the table
+    const far = mix(3.6, 1);
+    this.sun.position.set(-4 * far, 11 * far, 4 * far + mix(5, 0));
+    this.sun.target.position.set(0, 0, mix(5, 0));
+    const c = this.sun.shadow.camera;
+    Object.assign(c, { left: mix(-27, -8), right: mix(27, 8), top: mix(23, 6), bottom: mix(-23, -6), near: 2, far: mix(80, 22) });
+    c.updateProjectionMatrix();
+    this.sun.shadow.normalBias = mix(0.08, 0.02);
+    this.background.uniforms.swirl.value = k;
   }
 
   // Start a script now, or hurry the current one along and start this next.
@@ -175,7 +195,7 @@ export class Stage {
     const calm = tuning.reducedMotion;
     this.background.render(this.renderer, calm ? realDt * 0.25 : realDt, this.heat.value, this.rig.camera.aspect);
     this.post.render(this.scene, this.camera, {
-      glow: tuning.glow, calm, time: this.time, cssHeight: window.innerHeight,
+      glow: tuning.glow, calm, tableLook: this.mood, time: this.time, cssHeight: window.innerHeight,
       flash: this.flashNow.copy(this.flashColor).multiplyScalar(this.flashLevel),
     });
   }

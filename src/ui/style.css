@@ -94,3 +94,36 @@ button:disabled:hover { background: var(--wood); }
 .rules dd { margin: 0; }
 .rules .keys { font-size: 14px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+/* ---------------------------------------------------------------- village */
+#settings { position: fixed; right: 16px; top: 16px; font-size: 13px; padding: 7px 12px; }
+#panel { top: 58px; }
+/* Table buttons slide in once you are seated, and out as you stand */
+#hud, #bar { transition: transform .32s cubic-bezier(.2, 1.3, .5, 1), opacity .2s; }
+body[data-mode="world"] #hud, body[data-mode="moving"] #hud { transform: translateY(-170px); opacity: 0; visibility: hidden; }
+body[data-mode="world"] #bar, body[data-mode="moving"] #bar { transform: translate(-50%, 130px); opacity: 0; visibility: hidden; }
+body[data-mode="world"] .badge, body[data-mode="moving"] .badge { display: none; }
+#world-ui { transition: opacity .25s; }
+body[data-mode="table"] #world-ui, body[data-mode="moving"] #world-ui { opacity: 0; visibility: hidden; }
+#world-ui .corner { position: fixed; left: 22px; top: 16px; text-shadow: 0 2px 6px rgba(0,0,0,.7); }
+#world-ui h1 { margin: 0; font-size: 24px; font-weight: 800; }
+#world-ui .corner p { margin: 2px 0 0; font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
+kbd {
+  display: inline-block; min-width: 25px; padding: 2px 6px; margin-right: 4px; text-align: center; font: inherit; font-weight: 800;
+  background: #fbeed2; color: #3a2010; border-radius: 7px; box-shadow: 0 2px 0 rgba(0,0,0,.35); text-shadow: none;
+}
+.hint { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); margin: 0; padding: 10px 16px; border-radius: 14px; background: var(--panel); transition: opacity .6s .8s; white-space: nowrap; }
+.hint.gone { opacity: 0; }
+.prompt { position: fixed; left: 0; top: 0; background: var(--panel); font-size: 16px; padding: 7px 13px 7px 8px; box-shadow: none; }
+.prompt:active { box-shadow: none; }
+.prompt[hidden], .talk[hidden] { display: none; }
+.talk {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(620px, calc(100vw - 32px)); cursor: pointer;
+  background: #fbeed2; color: #3a2010; border-radius: 24px; padding: 16px 24px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+}
+.talk h2 { margin: 0 0 4px; font-size: 16px; color: #a03a2c; }
+.talk p { margin: 0; font-size: 19px; line-height: 1.4; min-height: 2.8em; padding-right: 84px; }
+.talk button { position: absolute; right: 18px; bottom: 16px; font-size: 14px; padding: 7px 14px; }
+.rules button.main { background: var(--gold); color: #3a2010; }
+#fade { position: fixed; inset: 0; background: #120a12; opacity: 0; pointer-events: none; transition: opacity .25s; }
+#fade.on { opacity: 1; }

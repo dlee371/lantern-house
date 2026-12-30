@@ -69,7 +69,7 @@ export class PostEffects {
         float d = dot(p, p);
         c *= 1.0 - 0.28 * smoothstep(0.9, 2.0, d);
         vec2 edge = smoothstep(vec2(1.0), vec2(0.994), abs(p));
-        c *= mix(1.0, edge.x * edge.y, step(0.0001, curve));
+        c *= mix(1.0, edge.x * edge.y, smoothstep(0.0, 0.018, curve));
         c = linearToOutputTexel(vec4(shoulder(c), 1.0)).rgb;
         c += (fract(sin(dot(gl_FragCoord.xy + time, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0;
         gl_FragColor = vec4(c, 1.0);
@@ -98,7 +98,7 @@ export class PostEffects {
     d.set(0, spread / b.height); this.pass(this.blur, b, a);
   }
 
-  render(scene, camera, { glow, calm, flash, cssHeight, time }) {
+  render(scene, camera, { glow, calm, flash, cssHeight, time, tableLook = 1 }) {
     const r = this.renderer;
     r.setRenderTarget(this.main);
     r.render(scene, camera);
@@ -111,8 +111,8 @@ export class PostEffects {
       this.blurPair(this.c, this.c, this.d, 1.6);
     }
     u.glow.value = useBloom ? glow * 1.4 : 0;
-    u.curve.value = this.curve = calm ? 0 : CURVE;
-    u.scan.value = calm ? 0 : 0.05;
+    u.curve.value = this.curve = calm ? 0 : CURVE * tableLook;
+    u.scan.value = calm ? 0 : 0.05 * tableLook;
     u.lines.value = cssHeight / 3;
     u.flash.value.copy(flash);
     u.time.value = calm ? 0 : time % 10;

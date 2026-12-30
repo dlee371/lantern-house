@@ -1,0 +1,57 @@
+:root {
+  --ink: #fdf1dc; --quiet: #d3bfa4; --panel: rgba(38, 22, 26, .88); --line: rgba(255, 214, 150, .22);
+  --gold: #f3bd5c; --wood: #6b3a24;
+  font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", "Nunito", system-ui, sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0b1030; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.title { position: fixed; left: 22px; top: 18px; pointer-events: none; text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.title h1 { margin: 0; font-size: 22px; font-weight: 800; }
+.title p { margin: 4px 0 0; font-size: 14px; max-width: 32ch; line-height: 1.4; }
+
+button {
+  font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); background: var(--wood);
+  border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; cursor: pointer; white-space: nowrap;
+  box-shadow: 0 3px 0 rgba(0,0,0,.35); transition: transform .08s, box-shadow .08s, background .12s;
+}
+button:hover { background: #84492e; }
+button:active { transform: translateY(3px); box-shadow: none; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.bar {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); max-width: calc(100vw - 24px);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; padding: 10px 14px 13px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 20px;
+}
+.bar div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bar .pay button { background: var(--gold); color: #3a2010; }
+.bar .pay button:hover { background: #ffd27c; }
+.bar .pay button.lose { background: #4a4152; color: var(--ink); }
+.bar .pay button.lose:hover { background: #5c5166; }
+
+#panel {
+  position: fixed; right: 16px; top: 16px; width: 218px; padding: 12px 16px 14px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; font-size: 14px;
+}
+#panel[hidden] { display: none; }
+#panel header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+#panel h2 { margin: 0; font-size: 16px; }
+#fps, output { font-variant-numeric: tabular-nums; color: var(--quiet); font-size: 13px; }
+.slider { display: grid; grid-template-columns: 1fr auto; margin: 7px 0; }
+.slider input { grid-column: 1 / -1; width: 100%; accent-color: var(--gold); margin: 3px 0 0; }
+.check { display: flex; gap: 8px; align-items: center; margin: 9px 0; }
+.check input { accent-color: var(--gold); width: 16px; height: 16px; margin: 0; }
+.row { display: flex; gap: 8px; margin-top: 12px; }
+.row button { font-size: 13px; padding: 7px 10px; }
+.note { margin: 10px 0 0; font-size: 12.5px; color: var(--quiet); white-space: pre-wrap; line-height: 1.35; }
+.oops { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; font-size: 18px; }
+/* one line per slider keeps the panel clear of the table */
+.slider { grid-template-columns: 84px 1fr 34px; align-items: center; gap: 8px; margin: 5px 0; }
+.slider input { grid-column: 2; grid-row: 1; margin: 0; min-width: 0; }
+.slider output { grid-column: 3; text-align: right; }
+#panel { width: 262px; padding: 10px 14px 12px; }
+#panel .check { display: inline-flex; margin: 6px 10px 0 0; font-size: 13px; }
+#panel .row { margin-top: 9px; }
+#panel .note { margin-top: 7px; }

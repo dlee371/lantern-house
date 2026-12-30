@@ -1,0 +1,174 @@
+import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+import { SwirlBackground } from './background.js';
+import { CameraRig } from './camera.js';
+import { ChipSet } from './chips.js';
+import { Director } from './director.js';
+import { QualityGovernor } from './governor.js';
+import { NumberDisplay, Particles } from './payout.js';
+import { PostEffects, curvePoint } from './post.js';
+import { Sound } from './sound.js';
+import { Spring } from './springs.js';
+import { tuning } from './tuning.js';
+
+const QUALITY = [
+  { ratio: CONFIG.graphics.maxPixelRatio, samples: 2, bloom: true, shadows: true },
+  { ratio: 1, samples: 2, bloom: true, shadows: true },
+  { ratio: 1, samples: 2, bloom: false, shadows: true },
+  { ratio: 0.8, samples: 0, bloom: false, shadows: false },
+];
+const LOW_EFFECTS_LEVEL = 2;
+const SUBSTEP = 1 / 60;
+
+// Everything a table needs to put on a show: screen, camera, sound, chips,
+// particles, and the loop that moves it all.
+export class Stage {
+  constructor(canvas, home) {
+    this.canvas = canvas;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.background = new SwirlBackground();
+    this.scene.add(this.background.mesh);
+    this.post = new PostEffects(this.renderer);
+    this.rig = new CameraRig(new THREE.PerspectiveCamera(36, 1, 0.5, 60), home);
+    this.camera = this.rig.camera;
+
+    this.director = new Director();
+    this.sound = new Sound();
+    this.chips = new ChipSet(this.scene);
+    this.chips.onLand = (_, impact) => this.sound.chip(impact);
+    this.number = new NumberDisplay();
+    this.number.group.position.set(0, 2.1, -0.5);
+    this.particles = new Particles();
+    this.scene.add(this.number.group, this.particles.points);
+
+    this.heat = new Spring(tuning.heat, { frequency: 0.7, damping: 1 });
+    this.heatBoost = 0;
+    this.flashColor = new THREE.Color(0, 0, 0);
+    this.flashNow = new THREE.Color();
+    this.flashLevel = 0;
+
+    this.governor = new QualityGovernor({ slowFrameMs: CONFIG.graphics.slowFrameMs, levels: QUALITY.length });
+    this.fps = 60;
+    this.time = 0;
+    this.actors = []; // things with step(dt, time)
+    this.pending = null;
+    this.onFrame = null;
+
+    window.addEventListener('resize', () => this.resize());
+    this.resize();
+  }
+
+  get level() { return Math.max(this.governor.level, tuning.effects === 'low' ? LOW_EFFECTS_LEVEL : 0); }
+
+  resize() {
+    const w = Math.max(1, window.innerWidth); const h = Math.max(1, window.innerHeight);
+    const quality = QUALITY[this.level];
+    this.appliedLevel = this.level;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality.ratio));
+    this.renderer.setSize(w, h, false);
+    const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
+    this.post.setSize(size.x, size.y, quality.samples);
+    this.post.bloom = quality.bloom;
+    if (this.sun) this.sun.castShadow = quality.shadows;
+    this.particles.points.material.uniforms.scale.value = size.y * 1.5;
+    this.rig.setAspect(w / h);
+    this.governor.clear();
+  }
+
+  addLights() {
+    this.scene.add(new THREE.HemisphereLight('#fff1dc', '#3a2c4a', 1.5));
+    const sun = this.sun = new THREE.DirectionalLight('#fff2dd', 1.75);
+    sun.position.set(-4, 11, 4);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1536, 1536);
+    Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 6, bottom: -6, near: 2, far: 22 });
+    sun.shadow.normalBias = 0.02;
+    sun.shadow.radius = 3;
+    this.scene.add(sun);
+  }
+
+  // Start a script now, or hurry the current one along and start this next.
+  run(makeScript) {
+    if (this.director.play(makeScript())) return;
+    this.pending = makeScript;
+    this.director.skip();
+  }
+
+  flash(color, level) {
+    if (tuning.reducedMotion) return;
+    this.flashColor.set(color); this.flashLevel = level;
+  }
+
+  // Screen position to a ray direction, allowing for the curved screen.
+  toPointer(event, out) {
+    out.set((event.clientX / window.innerWidth) * 2 - 1, 1 - (event.clientY / window.innerHeight) * 2);
+    return curvePoint(out, this.post.curve ?? 0);
+  }
+
+  // Draw one hidden frame with everything switched on. Graphics programs are
+  // built on first use, and that would otherwise stutter the first big win.
+  warmUp() {
+    const { number } = this;
+    number.start('huge'); number.show(1); number.flames.visible = true;
+    this.particles.burst(0, 1, 0, 2);
+    this.particles.step(0.001);
+    this.draw(0);
+    number.group.visible = false;
+    this.particles.items = [];
+  }
+
+  start() {
+    this.warmUp();
+    let last = performance.now();
+    const loop = (now) => {
+      requestAnimationFrame(loop);
+      const ms = now - last; last = now;
+      if (ms <= 0) return;
+      if (ms < 250) this.fps += (1000 / ms - this.fps) * 0.05;
+      if (!document.hidden && this.time > 2) this.governor.sample(ms);
+      if (this.level !== this.appliedLevel) this.resize();
+      this.frame(Math.min(ms / 1000, 0.05));
+    };
+    requestAnimationFrame(loop);
+  }
+
+  frame(realDt) {
+    this.time += realDt;
+    const dt = realDt * tuning.speed * this.director.timeScale(realDt);
+    // Small equal steps keep the motion identical when time runs fast.
+    const n = Math.ceil(dt / SUBSTEP);
+    for (let i = 0; i < n; i++) this.advance(dt / n);
+
+    this.heat.target = Math.min(1, tuning.heat + this.heatBoost);
+    this.heat.step(realDt);
+    this.flashLevel *= Math.exp(-realDt * 7);
+    this.rig.step(dt, realDt);
+    this.number.step(dt, this.camera);
+    this.onFrame?.(realDt);
+    this.draw(realDt);
+  }
+
+  advance(dt) {
+    this.director.step(dt);
+    if (this.pending) {
+      if (this.director.play(this.pending())) this.pending = null;
+      else this.director.skip();
+    }
+    for (const a of this.actors) a.step(dt, this.time);
+    this.chips.step(dt);
+    this.particles.step(dt);
+  }
+
+  draw(realDt) {
+    const calm = tuning.reducedMotion;
+    this.background.render(this.renderer, calm ? realDt * 0.25 : realDt, this.heat.value, this.rig.camera.aspect);
+    this.post.render(this.scene, this.camera, {
+      glow: tuning.glow, calm, time: this.time, cssHeight: window.innerHeight,
+      flash: this.flashNow.copy(this.flashColor).multiplyScalar(this.flashLevel),
+    });
+  }
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { FACE_H, FACE_W, drawCardBack, drawCardFace } from './cardFace.js';
+import { createFlames } from './payout.js';
 import { Bouncer, Spring } from './springs.js';
 import { tuning } from './tuning.js';
 
@@ -94,7 +95,7 @@ let phaseSeed = 0;
 export class Card3D {
   constructor(card, factory) {
     this.card = card;
-    this.object = new THREE.Mesh(factory.geometry, [factory.edge, factory.face(card), factory.back]);
+    this.object = new THREE.Mesh(factory.geometry, [factory.edge, card ? factory.face(card) : factory.back, factory.back]);
     this.object.castShadow = true;
     this.object.receiveShadow = true;
     this.object.userData.card = this;
@@ -109,11 +110,16 @@ export class Card3D {
     this.tiltZ = new Spring(0, { frequency: 4 });
     this.scale = new Spring(1, { frequency: 4.5 });
     this.lean = new Spring(0, { frequency: 3 });
+    this.fire = new Spring(0, { frequency: 1.4, damping: 1 });
+    this.flames = null; // only made if this card ever burns
 
     this.phase = ++phaseSeed * 2.399; // spreads idle sway so no two cards match
     this.onLand = null;
     this.flightLeft = 0;
   }
+
+  // A hidden card is made without a face. It gets one when it is revealed.
+  setFace(card, factory) { this.card = card; this.object.material = [factory.edge, factory.face(card), factory.back]; }
 
   get faceUp() { return this.flip.target === 0; }
 
@@ -168,8 +174,34 @@ export class Card3D {
       .multiply(q.setFromAxisAngle(Y, this.yaw.value))
       .multiply(LAY_FLAT)
       .multiply(q.setFromAxisAngle(Y, this.flip.value));
+    this.burn(dt);
     o.scale.setScalar(Math.max(0.2, this.scale.value));
     if (impact > 1) this.onLand?.(this, impact);
+  }
+
+  // Fire stands behind the card, so the face always stays readable.
+  burn(dt) {
+    this.fire.step(dt);
+    if (this.fire.value < 0.01 && this.fire.target === 0) { if (this.flames) this.flames.visible = false; return; }
+    if (!this.flames) {
+      this.flames = createFlames();
+      this.flames.material.uniforms.wide.value = 2.4;
+      this.object.parent.add(this.flames);
+    }
+    const f = this.flames; const p = this.object.position;
+    f.visible = true;
+    f.material.uniforms.time.value += dt;
+    f.material.uniforms.power.value = this.fire.value * 1.1;
+    f.scale.set(2.2, 2.6, 1);
+    // Same angle as the card, tucked just underneath and reaching past its top
+    f.quaternion.setFromAxisAngle(X, REST_TILT + this.tiltX.value).multiply(LAY_FLAT);
+    f.position.set(0, 0.42, -0.07).applyQuaternion(f.quaternion).add(p);
+  }
+
+  remove() {
+    this.object.removeFromParent();
+    this.flames?.removeFromParent();
+    this.flames?.geometry.dispose(); this.flames?.material.dispose();
   }
 }
 

@@ -6,18 +6,19 @@ import { CHECKPOINT } from './director.js';
 
 // Shared scripts that every game can use. Each `yield` is a wait in seconds.
 
-// The slow flip: lift, pause, turn, slam. About 1.6 seconds.
-export function* revealCard(stage, card) {
+// The slow flip: lift, pause, turn, slam. About 1.6 seconds at full drama.
+// Lower drama shortens the wait and softens the slam.
+export function* revealCard(stage, card, drama = 1) {
   const { sound, rig, director, particles } = stage;
   const x = card.x.target; const z = card.z.target;
-  sound.tension(1.15);
-  rig.pushTo([x, 1.8, z + 1.8], 0.45, 0.75, [x, 1.25, z + 0.2]);
-  card.lift.frequency = 1.3;
-  card.lift.target = 1.15;
+  sound.tension(1.15 * drama);
+  rig.pushTo([x, 1.8, z + 1.8], 0.45 * drama, 0.75 / drama, [x, 1.25, z + 0.2]);
+  card.lift.frequency = 1.3 / drama;
+  card.lift.target = 1.15 * (0.4 + 0.6 * drama);
   card.tiltX.target = 0.3;
-  yield 0.6;
+  yield 0.6 * drama;
   card.tiltZ.velocity = 1.6; // a nervous twitch while we wait
-  yield 0.42;
+  yield 0.42 * drama;
   card.flipTo(true, 1.5);
   yield 0.24;
   sound.flip();
@@ -27,10 +28,10 @@ export function* revealCard(stage, card) {
   card.tiltX.target = 0;
   yield 0.11;
   card.flip.frequency = 4;
-  sound.thud(1);
+  sound.thud(0.5 + 0.5 * drama);
   director.hitstop(0.07);
-  rig.kick(1);
-  rig.shake(0.5);
+  rig.kick(drama);
+  rig.shake(0.5 * drama);
   particles.burst(x, 0.1, z, 34, { color: '#ffd9a0', speed: 5, up: 1.4, life: 0.5, size: 0.07, bright: 1.2 });
   card.scale.velocity = 3;
   yield 0.2;
@@ -42,8 +43,10 @@ export function* revealCard(stage, card) {
 const CHIP_COUNT = { small: 7, medium: 12, big: 22, huge: 36 };
 
 // Show a win. `returned` includes the stake, exactly as the engine reports it.
+// `paid` is the chips to hand over when that differs from the overall profit,
+// as when one split hand wins and the other loses.
 // If there was no profit this does nothing, so a loss cannot be celebrated.
-export function* celebrate(stage, { bet, returned, cards = [], pile }) {
+export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null }) {
   const { tier, profit } = classifyPayout(bet, returned);
   if (!tier) return;
   const { sound, rig, director, particles, number, chips } = stage;
@@ -92,7 +95,7 @@ export function* celebrate(stage, { bet, returned, cards = [], pile }) {
   yield CHECKPOINT;
 
   // 4. Chips burst up and stream to the pile
-  const won = chipsFor(profit, CHIP_COUNT[tier]);
+  const won = chipsFor(paid ?? profit, CHIP_COUNT[tier]);
   const gap = Math.min(0.045, 0.7 / won.length);
   const stream = 0.44;
   won.forEach((value, i) => {
@@ -102,8 +105,8 @@ export function* celebrate(stage, { bet, returned, cards = [], pile }) {
     // A fountain: up and out, then each one peels away toward the pile
     chip.fly(throwPath([0, 0.4, 0.2], [Math.cos(a) * r, 0.3, 0.2 + Math.sin(a) * r * 0.6], 1.05 + (i % 5) * 0.05, 8 + (i % 3) * 1.5));
     pile.chips.push(chip); // owned straight away; only the picture is late
-    const spot = pile.slot(pile.chips.length - 1);
-    chip.at(0.36 + i * gap, () => chip.swoop(...spot, stream));
+    pile.spot(chip, pile.chips.length - 1);
+    chip.at(0.36 + i * gap, () => chip.swoop(...pile.slot(chip.place), stream));
   });
   yield spectacular ? 0.75 : 0.45;
   number.hide();
@@ -125,4 +128,56 @@ export function* sweepAway(stage, pile) {
   }));
   yield 0.4;
   yield CHECKPOINT;
+}
+
+// Two cards, 21: both rise, spin right round, slam down and burn.
+export function* blackjackMoment(stage, cards) {
+  const { sound, rig, director, particles } = stage;
+  const x = cards.reduce((n, c) => n + c.x.target, 0) / cards.length;
+  const z = cards[0].z.target;
+  rig.pushTo([x, 1.8, z + 2], 0.32, 0.9, [x, 0.8, z]);
+  sound.tension(0.7);
+  stage.heatBoost = 0.6;
+  cards.forEach((card, i) => {
+    card.lift.frequency = 1.6;
+    card.lift.target = 1 + i * 0.12;
+    card.tiltX.target = 0.25;
+    card.home ??= card.x.target;
+    card.x.target = card.home + (i ? 0.45 : -0.45);
+  });
+  yield 0.38;
+  cards.forEach((card, i) => {
+    card.flip.frequency = 1.5; // one full turn, ending face up again
+    card.flip.value = i ? -Math.PI * 2 : Math.PI * 2;
+    card.flip.velocity = 0;
+    card.fire.target = 1;
+  });
+  sound.fire(1.6);
+  sound.flip();
+  yield 0.5;
+  sound.flip();
+  for (const card of cards) {
+    // Stay just off the felt, so the fire has room underneath
+    card.lift.frequency = 4.5; card.lift.target = 0.14; card.lift.velocity = -9;
+    card.tiltX.target = 0;
+  }
+  yield 0.12;
+  sound.thud(1);
+  sound.chord(4);
+  director.hitstop(0.08);
+  rig.kick(1.2); rig.shake(0.55);
+  stage.flash('#ffb04a', 0.25);
+  for (const card of cards) particles.burst(card.x.value, 0.3, z, 40, { speed: 5, up: 4, life: 0.9, size: 0.1 });
+  yield 0.45;
+  rig.goHome();
+  yield CHECKPOINT;
+}
+
+// After the fire: let the cards settle back to where they were.
+export function calmCards(cards) {
+  for (const card of cards) {
+    card.fire.target = 0;
+    card.lift.target = 0;
+    if (card.home !== undefined) { card.x.target = card.home; delete card.home; }
+  }
 }

@@ -22,6 +22,14 @@ export const CONFIG = {
     hoverLift: 0.28,
   },
 
+  bank: {
+    start: 1000,
+    gift: 500, // from the host when you go broke
+    brokeBelow: 10, // fewer chips than the smallest bet
+  },
+
+  blackjack: { decks: 6, reshuffleAt: 0.75, betStep: 10 },
+
   // Highest first. 1 and 5 exist because baccarat commission leaves odd amounts.
   chipValues: [1000, 500, 100, 50, 10, 5, 1],
 

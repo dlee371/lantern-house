@@ -46,7 +46,8 @@ export class Stage {
     this.scene.add(this.number.group, this.particles.points);
 
     this.heat = new Spring(tuning.heat, { frequency: 0.7, damping: 1 });
-    this.heatBoost = 0;
+    this.heatBoost = 0; // from wins
+    this.betHeat = 0; // from the size of the bet
     this.flashColor = new THREE.Color(0, 0, 0);
     this.flashNow = new THREE.Color();
     this.flashLevel = 0;
@@ -121,6 +122,13 @@ export class Stage {
     this.particles.items = [];
   }
 
+  // The other way round: a point in the room to a place on the page.
+  toScreen(point) {
+    const p = point.project(this.camera); const c = this.post.curve ?? 0;
+    const x = p.x - p.x * p.y * p.y * c; const y = p.y - p.y * p.x * p.x * c;
+    return [((x + 1) / 2) * window.innerWidth, ((1 - y) / 2) * window.innerHeight];
+  }
+
   start() {
     this.warmUp();
     let last = performance.now();
@@ -143,7 +151,7 @@ export class Stage {
     const n = Math.ceil(dt / SUBSTEP);
     for (let i = 0; i < n; i++) this.advance(dt / n);
 
-    this.heat.target = Math.min(1, tuning.heat + this.heatBoost);
+    this.heat.target = Math.min(1, tuning.heat + this.betHeat + this.heatBoost);
     this.heat.step(realDt);
     this.flashLevel *= Math.exp(-realDt * 7);
     this.rig.step(dt, realDt);

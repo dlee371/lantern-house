@@ -6,7 +6,7 @@ const SLIDERS = [
   ['glow', 'Glow', 0, 1], ['heat', 'Heat', 0, 1], ['sound', 'Sound', 0, 1],
 ];
 
-export function buildTuningPanel(root, { onQualityChange, getStats }) {
+export function buildTuningPanel(root, { onQualityChange, getStats, link }) {
   root.innerHTML = `
     <header><h2>Tuning</h2><span id="fps"></span></header>
     ${SLIDERS.map(([k, label, min, max]) => `
@@ -15,7 +15,8 @@ export function buildTuningPanel(root, { onQualityChange, getStats }) {
     <label class="check"><input type="checkbox" id="in-effects"> High effects</label>
     <label class="check"><input type="checkbox" id="in-reducedMotion"> Reduced motion</label>
     <div class="row"><button id="copy">Copy values</button><button id="reset">Reset</button></div>
-    <p class="note" role="status" id="note">Saved in this browser as you go.</p>`;
+    <p class="note" role="status" id="note">Saved in this browser as you go. T hides this.</p>
+    <a href="${link[0]}">${link[1]}</a>`;
   const $ = (id) => root.querySelector(`#${id}`);
 
   const refresh = () => {

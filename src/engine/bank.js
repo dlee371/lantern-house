@@ -1,0 +1,17 @@
+import { CONFIG } from '../config.js';
+
+const whole = (n) => { if (!Number.isInteger(n) || n < 0) throw new Error(`Bad chip amount: ${n}`); };
+
+// The player's chips. The only place where they are added or removed.
+export class Bank {
+  constructor(chips = CONFIG.bank.start) { whole(chips); this.chips = chips; }
+
+  take(n) {
+    whole(n);
+    if (n > this.chips) throw new Error(`Tried to take ${n} from ${this.chips}`);
+    this.chips -= n;
+  }
+
+  give(n) { whole(n); this.chips += n; }
+  get broke() { return this.chips < CONFIG.bank.brokeBelow; }
+}

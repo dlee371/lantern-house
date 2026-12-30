@@ -27,6 +27,27 @@ function glyphTexture() {
 
 const TIER_COLOR = { small: '#fff4d8', medium: '#ffe08a', big: '#ffdc6e', huge: '#ffe58c' };
 
+// A sheet of fire. `power` is how strong it burns, `wide` its width in table units.
+export function createFlames({ depthTest = true } = {}) {
+  return new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
+      uniforms: { time: { value: Math.random() * 50 }, power: { value: 0 }, wide: { value: 3 } }, transparent: true, depthTest, depthWrite: false, blending: THREE.AdditiveBlending,
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: /* glsl */`
+        varying vec2 vUv; uniform float time, power, wide;
+        ${NOISE}
+        void main() {
+          vec2 p = vec2((vUv.x - 0.5) * wide, vUv.y);
+          float n = noise(vec2(p.x * 2.2, p.y * 2.6 - time * 2.6)) * 0.6 + noise(vec2(p.x * 5.0, p.y * 5.0 - time * 4.4)) * 0.4;
+          float sides = smoothstep(0.5, 0.2, abs(vUv.x - 0.5));
+          float body = sides * smoothstep(0.0, 0.3, vUv.y) * pow(1.0 - vUv.y, 1.2);
+          float f = smoothstep(0.2, 0.72, body * (0.1 + 1.3 * n) * (0.65 + 0.45 * power));
+          vec3 c = mix(vec3(0.55, 0.04, 0.01), vec3(1.25, 0.26, 0.03), smoothstep(0.1, 0.6, f));
+          c = mix(c, vec3(1.5, 0.66, 0.12), smoothstep(0.65, 1.0, f));
+          gl_FragColor = vec4(c * f * min(power, 1.0), 1.0);
+        }`,
+    }));
+}
+
 // The big number. Every digit is its own little springy tile.
 export class NumberDisplay {
   constructor() {
@@ -46,24 +67,8 @@ export class NumberDisplay {
       return { mesh, char: '', hop: new Spring(0, { frequency: 4.5, damping: 0.45 }) };
     });
 
-    this.flameUniforms = { time: { value: 0 }, power: { value: 0 }, wide: { value: 3 } };
-    this.flames = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-      uniforms: this.flameUniforms, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: /* glsl */`
-        varying vec2 vUv; uniform float time, power, wide;
-        ${NOISE}
-        void main() {
-          vec2 p = vec2((vUv.x - 0.5) * wide, vUv.y);
-          float n = noise(vec2(p.x * 2.2, p.y * 2.6 - time * 2.6)) * 0.6 + noise(vec2(p.x * 5.0, p.y * 5.0 - time * 4.4)) * 0.4;
-          float sides = smoothstep(0.5, 0.2, abs(vUv.x - 0.5));
-          float body = sides * smoothstep(0.0, 0.3, vUv.y) * pow(1.0 - vUv.y, 1.2);
-          float f = smoothstep(0.2, 0.72, body * (0.1 + 1.3 * n) * (0.65 + 0.45 * power));
-          vec3 c = mix(vec3(0.55, 0.04, 0.01), vec3(1.25, 0.26, 0.03), smoothstep(0.1, 0.6, f));
-          c = mix(c, vec3(1.5, 0.66, 0.12), smoothstep(0.65, 1.0, f));
-          gl_FragColor = vec4(c * f * min(power, 1.0), 1.0);
-        }`,
-    }));
+    this.flames = createFlames({ depthTest: false });
+    this.flameUniforms = this.flames.material.uniforms;
     this.flames.renderOrder = 51;
     this.group.add(this.flames);
   }

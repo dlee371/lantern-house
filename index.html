@@ -9,24 +9,9 @@
 </head>
 <body>
   <canvas id="game"></canvas>
-  <div class="title"><h1 id="title"></h1><p>Click a card to flip it. Drag to throw it. Space deals, or skips an animation. H hides the panel.</p></div>
+  <div id="hud"></div>
   <aside id="panel"></aside>
-  <nav class="bar" aria-label="Playground">
-    <div>
-      <button data-do="deal">Deal 1</button>
-      <button data-do="deal5">Deal 5</button>
-      <button data-do="reveal">Big reveal</button>
-      <button data-do="toss">Toss chips</button>
-      <button data-do="gather">Gather</button>
-    </div>
-    <div class="pay">
-      <button data-do="small">Small win</button>
-      <button data-do="medium">Medium</button>
-      <button data-do="big">Big</button>
-      <button data-do="huge">Huge</button>
-      <button data-do="lose" class="lose">Lose</button>
-    </div>
-  </nav>
+  <nav id="bar" class="bar" aria-label="Table controls"></nav>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

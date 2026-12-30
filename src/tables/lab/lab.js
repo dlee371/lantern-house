@@ -6,6 +6,7 @@ import { CardFactory, Deck3D } from '../../juice/cards.js';
 import { ChipPile } from '../../juice/chips.js';
 import { CHECKPOINT } from '../../juice/director.js';
 import { celebrate, revealCard, sweepAway } from '../../juice/moments.js';
+import { CardPointer } from '../../juice/pointer.js';
 import { TABLE, buildBetSpot, buildTable } from '../table3d.js';
 
 const SLOTS = [1.3, -0.95].flatMap((z) => [-2, -1, 0, 1, 2].map((i) => [i * 1.14, z]));
@@ -29,6 +30,10 @@ export class Lab {
     for (const v of [500, 100, 100, 100, 50, 50, 50, 10, 10, 10, 10, 10]) this.pile.fill(v);
     stage.actors.push({ step: (dt, time) => { for (const c of this.cards) c.step(dt, time); } });
     this.listen();
+    const bar = document.getElementById('bar');
+    bar.innerHTML = this.buttons();
+    bar.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { b.blur(); this.act(b.dataset.do); } });
+    document.getElementById('hud').innerHTML = '<h1>Playground</h1><p>Click a card to flip it. Drag to throw it. Space deals, or skips an animation. T hides the panel.</p>';
   }
 
   reshuffle() { this.stack = shuffle(makeDeck(), this.rng); this.deck.setCount(this.stack.length); }
@@ -71,7 +76,7 @@ export class Lab {
       yield 0.03;
     }
     yield 0.34;
-    for (const card of leaving) this.stage.scene.remove(card.object);
+    for (const card of leaving) card.remove();
     this.cards = this.cards.filter((c) => !leaving.includes(c));
     this.reshuffle();
   }
@@ -105,40 +110,22 @@ export class Lab {
     yield* celebrate(this.stage, { bet, returned, cards: this.cards.filter((c) => c.faceUp).slice(0, 5), pile: this.pile });
     for (const chip of this.bet.takeAll().reverse()) { this.pile.receive(chip); yield 0.05; }
     yield 0.6;
-    if (this.pile.chips.length > 64) yield* this.tidyPile();
-  }
-
-  // Swap lots of chips for fewer big ones. The total stays the same.
-  * tidyPile() {
-    const total = this.pile.total;
-    for (const chip of this.pile.takeAll()) {
-      chip.scale.damping = 1; chip.scale.target = 0;
-      chip.at(0.2, () => { chip.dead = true; });
-    }
-    yield 0.15;
-    const from = this.pile.chips.length;
-    this.pile.fill(total, 20);
-    this.pile.chips.slice(from).forEach((chip) => { chip.scale.snap(0.3); chip.scale.target = 1; chip.y.toss(chip.y.floor, 0.3); });
-    yield 0.3;
+    if (this.pile.chips.length > 64) yield* this.pile.tidy();
   }
 
   // --------------------------------------------------------------- mouse
   listen() {
     const { canvas } = this.stage;
-    this.pointer = new THREE.Vector2(9, 9);
-    this.ray = new THREE.Raycaster();
+    this.pointer = new CardPointer(this.stage);
     this.point = new THREE.Vector3();
     this.held = null;
-    this.hovered = null;
-    const move = (e) => this.stage.toPointer(e, this.pointer);
 
     canvas.addEventListener('pointermove', (e) => {
-      move(e);
       if (this.held && Math.hypot(e.clientX - this.held.sx, e.clientY - this.held.sy) > 7) this.held.dragging = true;
     });
     canvas.addEventListener('pointerdown', (e) => {
       if (e.button !== 0) return;
-      move(e);
+      this.pointer.move(e);
       if (this.stage.director.skip()) return;
       const hit = this.pick();
       if (hit?.card) {
@@ -154,14 +141,9 @@ export class Lab {
     };
     canvas.addEventListener('pointerup', release);
     canvas.addEventListener('pointercancel', release);
-    canvas.addEventListener('pointerleave', () => { if (!this.held) this.pointer.set(9, 9); });
   }
 
-  pick() {
-    this.ray.setFromCamera(this.pointer, this.stage.camera);
-    const hit = this.ray.intersectObjects([...this.cards.map((c) => c.object), this.deck.mesh], false)[0];
-    return hit && { card: hit.object.userData.card, deck: hit.object.userData.deck, point: hit.point };
-  }
+  pick() { return this.pointer.pick([...this.cards.map((c) => c.object), this.deck.mesh]); }
 
   throwCard(card) {
     const vx = card.x.velocity; const vz = card.z.velocity;
@@ -183,9 +165,7 @@ export class Lab {
     const busy = this.stage.director.busy;
     if (this.held?.dragging) {
       const { card } = this.held;
-      this.ray.setFromCamera(this.pointer, this.stage.camera);
-      const { origin, direction } = this.ray.ray;
-      this.point.copy(origin).addScaledVector(direction, (1 - origin.y) / direction.y);
+      this.pointer.onPlane(1, this.point);
       card.slot = -1;
       card.x.frequency = card.z.frequency = 3.6;
       card.x.target = this.point.x; card.z.target = this.point.z;
@@ -196,17 +176,28 @@ export class Lab {
       return;
     }
     const hit = busy ? null : this.pick();
-    const card = hit?.card ?? null;
-    if (this.hovered && this.hovered !== card && !busy) {
-      this.hovered.lift.target = this.hovered.tiltX.target = this.hovered.tiltZ.target = 0;
-    }
-    this.hovered = card ?? (busy ? this.hovered : null);
-    if (card) {
-      card.lift.frequency = 3.6;
-      card.lift.target = CONFIG.cards.hoverLift;
-      card.tiltX.target = (hit.point.z - card.object.position.z) * 0.42;
-      card.tiltZ.target = -(hit.point.x - card.object.position.x) * 0.55;
-    }
+    if (!busy) this.pointer.hover(hit);
     this.stage.canvas.style.cursor = hit ? 'pointer' : 'default';
   }
+
+  buttons() {
+    return `<div>
+      <button data-do="deal">Deal 1</button><button data-do="deal5">Deal 5</button><button data-do="reveal">Big reveal</button>
+      <button data-do="toss">Toss chips</button><button data-do="gather">Gather</button></div>
+    <div class="pay"><button data-do="small">Small win</button><button data-do="medium">Medium</button>
+      <button data-do="big">Big</button><button data-do="huge">Huge</button><button data-do="lose" class="lose">Lose</button></div>`;
+  }
+
+  // Every payout button is "bet 100, get this much back".
+  act(name) {
+    const scripts = {
+      deal: () => this.deal(1), deal5: () => this.deal(5), reveal: () => this.reveal(),
+      toss: () => this.tossBet(), gather: () => this.gather(),
+      small: () => this.result(100, 200), medium: () => this.result(100, 350), big: () => this.result(100, 1300),
+      huge: () => this.result(100, 3600), lose: () => this.result(100, 0),
+    };
+    this.stage.run(scripts[name]);
+  }
+
+  onKey(code) { if (code === 'Space') this.act('deal'); }
 }

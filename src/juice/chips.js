@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Bouncer, Spring } from './springs.js';
 import { Flight, throwPath } from './flight.js';
 import { tuning } from './tuning.js';
-import { chipsFor } from '../engine/chips.js';
+import { chipsFor, payFrom } from '../engine/chips.js';
 
 export const CHIP_R = 0.33;
 export const CHIP_H = 0.1;
@@ -90,6 +90,20 @@ class Chip {
     v[1] = Math.max(v[1], -1); // never dive through the table
     const drop = [(x - this.x.value) * 0.9, -7, (z - this.z.value) * 0.9];
     this.fly(new Flight(this.position, v, [x + random(0.05), y, z + random(0.05)], drop, time), [x, y, z]);
+  }
+
+  // Shuffle over to a new place in the stack.
+  slideTo(x, y, z) {
+    if (this.queue.length) return; // about to be thrown to its new place anyway
+    if (this.flight) { this.swoop(x, y, z, 0.3); return; }
+    this.x.target = x; this.z.target = z;
+    this.y.toss(y, 0.16);
+  }
+
+  vanish() {
+    this.queue = [];
+    this.scale.damping = 1; this.scale.target = 0;
+    this.at(0.2, () => { this.dead = true; });
   }
 
   // Someone landed on or near this chip.
@@ -228,15 +242,72 @@ export class ChipPile {
 
   // Reserve the next place in the stack and send a chip there.
   receive(chip, time) {
+    chip.queue = [];
     this.chips.push(chip);
-    chip.toss(...this.slot(this.chips.length - 1), time);
+    chip.toss(...this.spot(chip, this.chips.length - 1), time);
   }
 
   fill(amount, minCount = 1) {
     for (const v of chipsFor(amount, minCount)) {
-      const spot = this.slot(this.chips.length);
-      this.chips.push(this.set.add(v, ...spot));
+      const chip = this.set.add(v, 0, 0, 0);
+      const [x, y, z] = this.spot(chip, this.chips.length);
+      chip.x.snap(x); chip.z.snap(z); chip.y.value = chip.y.floor = y;
+      this.chips.push(chip);
     }
+  }
+
+  // Take several chips, thrown one after another.
+  receiveAll(chips, gap = 0.06) {
+    chips.forEach((chip, i) => {
+      chip.queue = []; // forget any earlier plans, or it would fly back later
+      this.chips.push(chip);
+      this.spot(chip, this.chips.length - 1);
+      // Look the place up when it leaves: the stack may have shifted by then
+      chip.at(i * gap, () => chip.toss(...this.slot(chip.place)));
+    });
+  }
+
+  moveTo(x, z) {
+    this.x = x; this.z = z;
+    this.chips.forEach((chip, i) => chip.slideTo(...this.spot(chip, i)));
+  }
+
+  // Hand over chips worth exactly `amount`, changing one if needed.
+  pay(amount) {
+    const { pay, change } = payFrom(this.chips.map((c) => c.value), amount);
+    const out = pay.map((i) => this.chips[i]);
+    const appear = (value, from) => {
+      const chip = this.set.add(value, ...from.position);
+      chip.scale.snap(0.5); chip.scale.target = 1;
+      return chip;
+    };
+    if (change) {
+      const old = this.chips[change.index];
+      out.push(...change.hand.map((v) => appear(v, old)));
+      this.chips.push(...change.keep.map((v) => appear(v, old)));
+      old.vanish();
+      this.chips = this.chips.filter((c) => c !== old);
+    }
+    this.chips = this.chips.filter((c) => !out.includes(c));
+    this.restack();
+    return out.sort((a, b) => b.value - a.value);
+  }
+
+  // Close gaps after chips were taken from the middle.
+  restack() {
+    this.chips.forEach((chip, i) => { if (chip.place !== i) chip.slideTo(...this.spot(chip, i)); });
+  }
+
+  spot(chip, i) { chip.place = i; return this.slot(i); }
+
+  // Swap lots of chips for fewer big ones. The total stays the same.
+  * tidy(count = 20) {
+    const { total } = this;
+    for (const chip of this.takeAll()) chip.vanish();
+    yield 0.12;
+    this.fill(total, count);
+    for (const chip of this.chips) { chip.scale.snap(0.3); chip.scale.target = 1; chip.y.toss(chip.y.floor, 0.3); }
+    yield 0.3;
   }
 
   takeAll() { const all = this.chips; this.chips = []; return all; }

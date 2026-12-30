@@ -19,3 +19,19 @@ export function chipsFor(amount, minCount = 1) {
   }
   return chips.sort((a, b) => b - a);
 }
+
+// Pick chips out of a pile to pay an exact amount. `values` is what the pile
+// holds. If the pile cannot make the amount exactly, one chip gets changed.
+// Returns which chips to hand over, and how to break the changed one.
+export function payFrom(values, amount) {
+  const total = values.reduce((a, b) => a + b, 0);
+  if (!Number.isInteger(amount) || amount < 0 || amount > total) throw new Error(`Cannot pay ${amount} from ${total}`);
+  // Biggest first always works, because every chip divides into the next one up.
+  const order = values.map((_, i) => i).sort((a, b) => values[b] - values[a] || b - a);
+  const pay = [];
+  let left = amount;
+  for (const i of order) if (values[i] <= left) { pay.push(i); left -= values[i]; }
+  if (left === 0) return { pay, change: null };
+  const index = order.filter((i) => !pay.includes(i)).at(-1); // smallest chip left
+  return { pay, change: { index, hand: chipsFor(left), keep: chipsFor(values[index] - left) } };
+}

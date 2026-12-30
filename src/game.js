@@ -3,6 +3,8 @@ import { Bank } from './engine/bank.js';
 import { CHECKPOINT } from './juice/director.js';
 import { Flight } from './juice/flight.js';
 import { tuning } from './juice/tuning.js';
+import { CardFactory } from './juice/cards.js';
+import { BaccaratTable } from './tables/baccarat/baccarat.js';
 import { BlackjackTable } from './tables/blackjack/blackjack.js';
 import { RouletteTable } from './tables/roulette/roulette.js';
 import { WorldUi } from './ui/worldUi.js';
@@ -19,13 +21,16 @@ export class Game {
   constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32) } = {}) {
     this.stage = stage;
     this.bank = new Bank();
-    const shared = { seed, bank: this.bank, onStand: () => this.askToStand() };
+    const shared = { seed, bank: this.bank, onStand: () => this.askToStand(), factory: new CardFactory(stage.renderer) };
     this.tables = {
       blackjack: new BlackjackTable(stage, shared),
       roulette: new RouletteTable(stage, { ...shared, origin: TABLES.roulette }),
+      baccarat: new BaccaratTable(stage, { ...shared, origin: TABLES.baccarat }),
     };
     this.table = this.tables.blackjack; // the one last sat at
     this.stool = stoolOf(TABLES.blackjack);
+    // A click hurries things along, unless the table wants it for itself
+    stage.canvas.addEventListener('pointerdown', () => { if (!(this.mode === 'table' && this.table.holdsClick)) stage.director.skip(); });
     this.world = new World(stage, this.tables);
     this.ui = new WorldUi({ title: CONFIG.title, onInteract: () => this.interact() });
     this.world.aimCamera(true);
@@ -72,7 +77,7 @@ export class Game {
     if (!this.world.greeted) {
       lines = ['Come in, come in, out of the dark! Welcome to Lantern House.',
         'I keep the lamps lit and the tea warm. The cards look after themselves.',
-        'Blackjack is in the middle, and the roulette wheel is by the window. Hop on a stool when you like.'];
+        'Blackjack is in the middle, with roulette to the left and baccarat to the right. Hop on a stool when you like.'];
     } else if (chips > start) lines = [`${(chips - start).toLocaleString('en-US')} chips up! The lanterns are burning brighter for you.`];
     else if (chips < start) lines = ['A quiet run of cards, was it? The next hand never knows about the last one.'];
     else lines = ['Take your time. Nobody is ever hurried out of Lantern House.'];

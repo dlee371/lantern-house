@@ -26,7 +26,7 @@ const LABEL = { blackjack: 'Blackjack!', win: 'You win', push: 'Tie', lose: 'Dea
 
 // Shows what the blackjack engine decided. It never decides anything itself.
 export class BlackjackTable {
-  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32), bank = new Bank(), onStand = () => {} } = {}) {
+  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32), bank = new Bank(), onStand = () => {}, factory = new CardFactory(stage.renderer) } = {}) {
     this.stage = stage;
     this.bank = bank;
     this.game = new Blackjack({ rng: createRng(seed) });
@@ -35,7 +35,7 @@ export class BlackjackTable {
     this.home = { position: [0, 9.6, 7.1], look: [0, 0, 0.55] };
     this.group = buildTable();
     stage.scene.add(this.group);
-    this.factory = new CardFactory(stage.renderer);
+    this.factory = factory;
     for (const c of makeDeck()) this.factory.face(c); // draw all faces up front
     this.deck = new Deck3D(this.factory, 3.75, -1.3);
     this.updateDeck();
@@ -63,7 +63,6 @@ export class BlackjackTable {
     this.ui = new TableUi({ title: 'Blackjack', rules: RULES, onAction: (a) => this.act(a), onStand });
     this.badges = { dealer: this.ui.createBadge(), hands: [this.ui.createBadge(), this.ui.createBadge()] };
     this.pointer = new CardPointer(stage);
-    stage.canvas.addEventListener('pointerdown', () => stage.director.skip());
     stage.actors.push({ step: (dt, time) => this.step(dt, time) });
   }
 

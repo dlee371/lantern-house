@@ -8,6 +8,7 @@ export class CardPointer {
     this.at = new THREE.Vector2(9, 9); // off screen
     this.ray = new THREE.Raycaster();
     this.hovered = null;
+    this.middle = new THREE.Vector3();
     stage.canvas.addEventListener('pointermove', (e) => this.move(e));
     stage.canvas.addEventListener('pointerleave', () => this.at.set(9, 9));
   }
@@ -39,7 +40,8 @@ export class CardPointer {
     if (!card) return;
     card.lift.frequency = 3.6;
     card.lift.target = CONFIG.cards.hoverLift;
-    card.tiltX.target = (hit.point.z - card.object.position.z) * 0.42;
-    card.tiltZ.target = -(hit.point.x - card.object.position.x) * 0.55;
+    const middle = card.object.getWorldPosition(this.middle);
+    card.tiltX.target = (hit.point.z - middle.z) * 0.42;
+    card.tiltZ.target = -(hit.point.x - middle.x) * 0.55;
   }
 }

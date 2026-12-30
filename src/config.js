@@ -30,6 +30,7 @@ export const CONFIG = {
 
   blackjack: { decks: 6, reshuffleAt: 0.75, betStep: 10 },
   roulette: { betStep: 10, history: 10 },
+  baccarat: { decks: 8, reshuffleAt: 0.9, betStep: 20, commission: 5 }, // percent taken from Banker wins
 
   // Highest first. 1 and 5 exist because baccarat commission leaves odd amounts.
   chipValues: [1000, 500, 100, 50, 10, 5, 1],

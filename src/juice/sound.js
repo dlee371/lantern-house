@@ -102,6 +102,8 @@ export class Sound {
   // The ball ticking round the track, and clattering into the wheel
   tick(speed) { if (this.ready('tick', 0.03)) { const f = 900 + speed * 900; this.tone('sine', f, f * 0.8, 0.05 + speed * 0.05, 0.035); this.hiss('bandpass', 1500 + speed * 1500, 900, 0.09, 0.09, 0.01, 1.4); } }
   clack(hard) { if (this.ready('clack', 0.03)) { this.tone('triangle', 1300, 700, 0.25 * hard, 0.06); this.hiss('highpass', 2500, 1800, 0.22 * hard, 0.04); this.tone('sine', 220, 120, 0.2 * hard, 0.08); } }
+  // Stiff paper bending
+  creak(k) { if (this.ready('creak', 0.055)) this.hiss('bandpass', 700 + k * 900 + Math.random() * 300, 500, 0.1, 0.05, 0.01, 3); }
   step() { if (this.ready('step', 0.08)) { this.hiss('lowpass', 420, 160, 0.13, 0.05); this.tone('sine', 120 + Math.random() * 25, 70, 0.07, 0.05); } }
   // Soft syllables while someone talks
   blip() { if (this.ready('blip', 0.05)) { const f = 300 + SCALE[Math.floor(Math.random() * 5)] * 16; this.tone('triangle', f, f * 1.06, 0.08, 0.06, 0.008); } }

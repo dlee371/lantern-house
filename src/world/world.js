@@ -36,7 +36,7 @@ export class World {
     };
     this.player = add('player', L.START, Math.PI);
     this.host = add('host', L.HOST, 0.7);
-    this.dealers = [add('dealer', L.dealerOf(L.TABLES.blackjack), 0), add('croupier', L.dealerOf(L.TABLES.roulette), 0)];
+    this.dealers = [add('dealer', L.dealerOf(L.TABLES.blackjack), 0), add('croupier', L.dealerOf(L.TABLES.roulette), 0), add('banker', L.dealerOf(L.TABLES.baccarat), 0)];
     this.player.onStep = () => stage.sound.step();
     this.greeted = false;
     this.focus = [new Spring(0, { frequency: 0.8, damping: 1 }), new Spring(L.START.z - 3, { frequency: 0.8, damping: 1 })];

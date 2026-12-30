@@ -249,7 +249,7 @@ function drawCourt(g, rank, suit) {
   g.strokeRect(FRAME.x, FRAME.y, FRAME.w, FRAME.h);
 }
 
-export function drawCardFace(g, { rank, suit }) {
+export function drawCardFace(g, { rank, suit }, { allCorners = false } = {}) {
   g.fillStyle = IVORY;
   g.fillRect(0, 0, FACE_W, FACE_H);
   if (rank === 'A') {
@@ -263,7 +263,12 @@ export function drawCardFace(g, { rank, suit }) {
   } else {
     drawCourt(g, rank, suit);
   }
-  bothWays(g, () => drawCorner(g, rank, suit));
+  if (!allCorners) { bothWays(g, () => drawCorner(g, rank, suit)); return; }
+  // Tucked a little closer to the corner, so a small peel shows all of it
+  const k = 0.88;
+  bothWays(g, () => {
+    for (const x of [0, FACE_W - 116 * k]) { g.save(); g.translate(x, -6); g.scale(k, k); drawCorner(g, rank, suit); g.restore(); }
+  });
 }
 
 export function drawCardBack(g) {

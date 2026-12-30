@@ -52,18 +52,28 @@ function floorTexture() {
       }
     };
     rug(0, 0.6, 10, 7.6, [RED, '#c4553f', RED, '#8c2833']);
+    rug(L.TABLES.roulette.x, L.TABLES.roulette.z + 1.4, 7.2, 6.6, ['#3d6a78', '#55889a', '#3d6a78', '#2f5663']);
     for (const t of L.COVERED) rug(t.x, t.z, 5.4, 5.2, ['#3d6a78', '#55889a', '#3d6a78']);
     rug(0, 14, 3.4, 2.1, ['#6d7f3f', '#8c9c52', '#6d7f3f']);
   });
 }
 
-function signTexture(suit, text) {
+function drawWheel(g, x, y, r) {
+  for (let i = 0; i < 12; i++) {
+    g.fillStyle = i % 2 ? '#2b2f3a' : RED;
+    g.beginPath(); g.moveTo(x, y); g.arc(x, y, r, (i * Math.PI) / 6, ((i + 1) * Math.PI) / 6); g.fill();
+  }
+  g.fillStyle = GOLD; g.beginPath(); g.arc(x, y, r * 0.42, 0, 7); g.fill();
+  g.fillStyle = CREAM; g.beginPath(); g.arc(x + r * 0.6, y - r * 0.38, r * 0.14, 0, 7); g.fill();
+}
+
+function signTexture(kind) {
   return canvasTexture(256, 300, (g, w, h) => {
     g.fillStyle = CREAM; g.fillRect(0, 0, w, h);
     g.strokeStyle = GOLD; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24);
-    drawSuit(g, suit, w / 2, 112, 130);
+    if (kind === 'blackjack') drawSuit(g, 'spades', w / 2, 112, 130); else drawWheel(g, w / 2, 112, 70);
     g.fillStyle = '#3a2010'; g.textAlign = 'center'; g.font = '700 46px "Times New Roman", Times, serif';
-    g.fillText(text, w / 2, 244, w - 50);
+    g.fillText(kind[0].toUpperCase() + kind.slice(1), w / 2, 244, w - 50);
   });
 }
 
@@ -220,19 +230,18 @@ export class Room {
       b.ball(GOLD, 0.42, x + 2.4, F + 6.1, z + 0.6);
     });
     L.PLANTS.forEach((p, i) => make(0.08 + i * 0.03, (b) => plant(b, p.x, p.z, 0.95 + (i % 3) * 0.12)));
-    L.COVERED.forEach((t, i) => make(0.1 + i * 0.05, (b) => coveredTable(b, t.x, t.z, ['#5d6fa8', '#a86a86', '#6f9a86'][i])));
+    L.COVERED.forEach((t, i) => make(0.1 + i * 0.05, (b) => coveredTable(b, t.x, t.z, ['#a86a86', '#6f9a86'][i])));
 
-    // Legs of the blackjack table and the stool: the last to go
-    make(0.3, (b) => {
-      b.box(WOOD_DARK, 9.4, 0.5, 4.6, 0, -0.42, 0);
-      for (const s of [-1, 1]) {
-        b.spin(WOOD, [[1.5, 0], [1.4, 0.25], [0.6, 0.5], [0.5, 1.3], [0.9, 1.9]], s * 3.4, F, 0);
-      }
-      b.spin(WOOD, [[0.8, 0], [0.7, 0.15], [0.22, 0.3], [0.22, 1.2], [0.7, 1.3]], L.STOOL.x, F, L.STOOL.z);
-      b.tube(RED, 0.85, 0.85, 0.34, L.STOOL.x, F + 1.45, L.STOOL.z);
-      b.ring(GOLD, 0.84, 0.05, L.STOOL.x, F + 1.32, L.STOOL.z);
+    // Table legs and stools: the last to go
+    for (const t of Object.values(L.TABLES)) make(0.3, (b) => {
+      b.box(WOOD_DARK, 9.4, 0.5, 4.6, t.x, -0.42, t.z);
+      for (const s of [-1, 1]) b.spin(WOOD, [[1.5, 0], [1.4, 0.25], [0.6, 0.5], [0.5, 1.3], [0.9, 1.9]], t.x + s * 3.4, F, t.z);
+      const { x, z } = L.stoolOf(t);
+      b.spin(WOOD, [[0.8, 0], [0.7, 0.15], [0.22, 0.3], [0.22, 1.2], [0.7, 1.3]], x, F, z);
+      b.tube(RED, 0.85, 0.85, 0.34, x, F + 1.45, z);
+      b.ring(GOLD, 0.84, 0.05, x, F + 1.32, z);
     });
-    this.buildSign(8.4, 3.4);
+    this.signFaces = L.SIGNS.map((sign) => this.buildSign(sign));
     this.buildLanterns();
 
     this.fire = createFlames();
@@ -242,20 +251,21 @@ export class Room {
     this.piece(this.fire, 0.12);
   }
 
-  buildSign(x, z) {
+  buildSign({ x, z, turn, table }) {
     const group = new THREE.Group();
     const b = new Builder();
     b.box(WOOD_DARK, 2.3, 2.7, 0.16, 0, 1.6, 0, { round: 0.06 });
     b.box(WOOD_DARK, 0.16, 2.8, 0.16, 0, 1.3, -0.55, { rx: 0.35, round: 0.04 });
     group.add(b.build(this.solid));
-    this.signFace = new THREE.MeshLambertMaterial({ map: signTexture('spades', 'Blackjack') });
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.4), this.signFace);
+    const paint = new THREE.MeshLambertMaterial({ map: signTexture(table) });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.4), paint);
     face.position.set(0, 1.62, 0.09);
     group.add(face);
     const holder = new THREE.Group();
-    group.position.set(x, F, z); group.rotation.set(-0.16, -0.25, 0);
+    group.position.set(x, F, z); group.rotation.set(-0.16, turn, 0);
     holder.add(group);
     this.piece(holder, 0.18);
+    return paint;
   }
 
   // Paper lanterns: glowing bodies share one draw, caps and cords another.
@@ -290,7 +300,7 @@ export class Room {
     const lit = Math.max(0, 1 - away * 2.6);
     this.glow.color.setRGB(1.5 * lit + 0.05, 0.86 * lit + 0.03, 0.36 * lit + 0.03);
     const shade = 0.1 + 0.9 * Math.max(0, 1 - away * 1.7);
-    for (const m of [this.solid, this.floorMaterial, this.signFace]) m.color.setRGB(shade, shade, shade);
+    for (const m of [this.solid, this.floorMaterial, ...this.signFaces]) m.color.setRGB(shade, shade, shade);
     this.fire.material.uniforms.power.value = 0.95 * lit;
   }
 

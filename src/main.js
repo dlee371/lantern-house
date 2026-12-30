@@ -30,7 +30,11 @@ function start() {
     link: inLab ? ['./', 'Back to the village'] : ['?lab', 'Open the playground'],
   });
 
-  window.addEventListener('pointerdown', () => stage.sound.wake(), true);
+  // ?table=roulette sits you straight down, which is handy without a keyboard
+  if (!inLab) game.startAt(query.get('table'));
+
+  // Phones only allow sound once a finger lifts, so listen for that as well
+  for (const name of ['pointerdown', 'pointerup']) window.addEventListener(name, () => stage.sound.wake(), true);
   window.addEventListener('keydown', (e) => {
     stage.sound.wake();
     if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || document.querySelector('dialog[open]')) return;

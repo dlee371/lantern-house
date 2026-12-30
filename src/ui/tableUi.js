@@ -3,13 +3,10 @@
 const fmt = (n) => n.toLocaleString('en-US');
 
 export class TableUi {
-  constructor({ title, rules, onAction, onStand }) {
+  constructor({ title, rules, onAction, onStand, extra = '' }) {
     this.hud = document.getElementById('hud');
     this.bar = document.getElementById('bar');
-    this.hud.innerHTML = `
-      <h1>${title}</h1>
-      <dl><div><dt>Chips</dt><dd id="chips"></dd></div><div><dt>Bet</dt><dd id="bet"></dd></div></dl>
-      <button id="rules-open">How to play</button> <button id="stand-up">Stand up</button>`;
+    Object.assign(this, { title, extra, onAction, onStand });
 
     this.rules = document.createElement('dialog');
     this.rules.className = 'rules';
@@ -22,16 +19,24 @@ export class TableUi {
     this.leave.innerHTML = `<h2>Leave this hand?</h2><p></p>
       <form method="dialog"><button value="stay" class="main" autofocus>Keep playing</button> <button value="go">Leave and lose the bet</button></form>`;
     document.body.append(this.rules, this.leave, this.toast);
-    this.hud.querySelector('#stand-up').addEventListener('click', (e) => { e.currentTarget.blur(); onStand(); });
-    this.hud.querySelector('#rules-open').addEventListener('click', () => this.rules.showModal());
+    this.shown = {};
+  }
 
-    this.bar.addEventListener('click', (e) => {
+  // Tables share one set of buttons. The one being sat at takes them over.
+  mount() {
+    this.shown = {};
+    this.hud.innerHTML = `
+      <h1>${this.title}</h1>
+      <dl><div><dt>Chips</dt><dd id="chips"></dd></div><div><dt>Bet</dt><dd id="bet"></dd></div></dl>
+      <button id="rules-open">How to play</button> <button id="stand-up">Stand up</button>${this.extra}`;
+    this.hud.querySelector('#stand-up').onclick = (e) => { e.currentTarget.blur(); this.onStand(); };
+    this.hud.querySelector('#rules-open').onclick = (e) => { e.currentTarget.blur(); this.rules.showModal(); };
+    this.bar.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       b.blur(); // so Space keeps meaning "skip"
-      onAction(b.dataset.do);
-    });
-    this.shown = {};
+      this.onAction(b.dataset.do);
+    };
   }
 
   setNumber(id, value) {

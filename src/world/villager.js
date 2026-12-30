@@ -139,5 +139,6 @@ export class Villager {
 export const LOOKS = {
   player: { robe: '#2f7f8a', trim: '#e7b24a', skin: '#f0c39c', hair: '#5b3524', cap: '#d9643f', scarf: '#f4dfb8', lantern: true },
   host: { robe: '#7d3f5e', trim: '#e7b24a', skin: '#c98d62', hair: '#e8e2da', apron: '#f4dfb8', glasses: true, bun: '#d9643f' },
+  croupier: { robe: '#7a2f36', trim: '#e7b24a', skin: '#e3b088', hair: '#c9793f', scarf: '#1d4f5e', bun: '#e7b24a' },
   dealer: { robe: '#2b3a5c', trim: '#f4dfb8', skin: '#8f5d3f', hair: '#241a1c', scarf: '#c4553c' },
 };

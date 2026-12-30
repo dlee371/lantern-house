@@ -32,7 +32,9 @@ export class BlackjackTable {
     this.game = new Blackjack({ rng: createRng(seed) });
     console.info(`Blackjack seed ${seed}. Add ?seed=${seed} to the address to replay this shoe.`);
 
-    stage.scene.add(buildTable());
+    this.home = { position: [0, 9.6, 7.1], look: [0, 0, 0.55] };
+    this.group = buildTable();
+    stage.scene.add(this.group);
     this.factory = new CardFactory(stage.renderer);
     for (const c of makeDeck()) this.factory.face(c); // draw all faces up front
     this.deck = new Deck3D(this.factory, 3.75, -1.3);
@@ -42,7 +44,7 @@ export class BlackjackTable {
 
     this.rings = [0, 1].map(() => {
       const mesh = buildBetSpot(0, BET_Z, 0.62);
-      stage.scene.add(mesh);
+      this.group.add(mesh);
       return { mesh, x: new Spring(0, { frequency: 2 }) };
     });
     this.rings[1].mesh.visible = false;
@@ -65,6 +67,7 @@ export class BlackjackTable {
     stage.actors.push({ step: (dt, time) => this.step(dt, time) });
   }
 
+  get atStake() { return this.game.atStake; }
   get allCards() { return [...this.dealer.cards, ...this.hands.flatMap((h) => h.cards), ...this.gone]; }
   updateDeck() { this.deck.setCount(Math.max(4, Math.ceil(52 * (1 - this.game.dealtFraction)))); }
 
@@ -77,6 +80,7 @@ export class BlackjackTable {
 
   // The player sat down: deck and chips come up through the felt.
   open() {
+    this.ui.mount();
     this.rise.target = 1;
     this.pile.fill(this.bank.chips, 18);
     this.pile.rise();

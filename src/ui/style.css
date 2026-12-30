@@ -127,3 +127,44 @@ kbd {
 .rules button.main { background: var(--gold); color: #3a2010; }
 #fade { position: fixed; inset: 0; background: #120a12; opacity: 0; pointer-events: none; transition: opacity .25s; }
 #fade.on { opacity: 1; }
+
+/* --------------------------------------------------------------- roulette */
+.bar button.chip[aria-pressed="true"] { outline: 4px solid var(--gold); outline-offset: 3px; transform: translateY(-3px); }
+.history { position: fixed; left: 22px; bottom: 22px; font-size: 13px; color: var(--ink); }
+@media (max-width: 1330px) { .history { bottom: 104px; } }
+.history ol { display: flex; gap: 4px; list-style: none; margin: 5px 0 0; padding: 0; min-height: 25px; }
+.history li { width: 27px; height: 25px; display: grid; place-content: center; border-radius: 7px; color: #fff; font-weight: 800; font-variant-numeric: tabular-nums; text-shadow: none; }
+.history li:first-child { outline: 2px solid var(--gold); }
+.red { background: #b3262e; } .black { background: #1d1b22; } .green { background: #1d7a4c; }
+.badge.tip { font-size: 15px; padding: 5px 12px; }
+.badge.number { font-size: 30px; padding: 6px 20px; border-color: var(--gold); text-transform: capitalize; }
+.badge.number.red { background: #b3262e; } .badge.number.black { background: #1d1b22; } .badge.number.green { background: #1d7a4c; }
+.rules table { width: 100%; border-spacing: 0 3px; font-size: 14.5px; }
+.rules th { text-align: left; }
+.rules td:nth-child(even) { white-space: nowrap; font-weight: 700; }
+
+/* ----------------------------------------------------------- small screens */
+html { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#turn { display: none; position: fixed; left: 50%; top: 40%; transform: translateX(-50%); margin: 0; padding: 14px 20px; border-radius: 16px; background: #fbeed2; color: #3a2010; font-weight: 800; text-align: center; pointer-events: none; }
+@media (max-width: 600px) and (orientation: portrait) { #turn { display: block; } }
+@media (max-height: 500px) {
+  #hud, #world-ui .corner { left: max(12px, env(safe-area-inset-left)); top: 8px; }
+  #hud h1 { font-size: 15px; }
+  #hud dl { margin: 2px 0 6px; gap: 14px; }
+  #hud dt { font-size: 11px; }
+  #hud dd { font-size: 19px; }
+  #hud button { display: block; font-size: 12px; padding: 7px 10px; margin-bottom: 6px; }
+  #settings { right: max(12px, env(safe-area-inset-right)); top: 8px; }
+  #panel { top: 46px; right: max(12px, env(safe-area-inset-right)); max-height: calc(100vh - 54px); overflow-y: auto; }
+  .bar { bottom: max(4px, calc(env(safe-area-inset-bottom) - 10px)); min-height: 0; padding: 5px 8px 7px; gap: 4px 12px; border-radius: 14px; flex-wrap: nowrap; }
+  .bar div { flex-wrap: nowrap; gap: 6px; }
+  .bar button { font-size: 14px; padding: 9px 12px; }
+  .bar button.chip { width: 42px; height: 42px; border-width: 4px; font-size: 13px; flex: none; }
+  .history { left: max(12px, env(safe-area-inset-left)); bottom: auto; top: 134px; font-size: 11px; }
+  .history ol { display: grid; grid-template-columns: repeat(5, 23px); gap: 3px; margin-top: 3px; }
+  .history li { width: 23px; height: 20px; font-size: 12px; }
+  .toast { top: 8px; padding: 7px 14px; font-size: 14px; }
+  .rules { max-width: 620px; max-height: calc(100vh - 20px); padding: 14px 20px; font-size: 14px; }
+  .badge.number { font-size: 22px; padding: 4px 14px; }
+}

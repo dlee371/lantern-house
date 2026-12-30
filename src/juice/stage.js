@@ -32,18 +32,21 @@ export class Stage {
     this.scene = new THREE.Scene();
     this.background = new SwirlBackground();
     this.scene.add(this.background.mesh);
+    // Chips, sparks and numbers live here. It moves to whichever table is in use.
+    this.set = new THREE.Group();
+    this.scene.add(this.set);
     this.post = new PostEffects(this.renderer);
     this.rig = new CameraRig(new THREE.PerspectiveCamera(36, 1, 0.5, 130), home);
     this.camera = this.rig.camera;
 
     this.director = new Director();
     this.sound = new Sound();
-    this.chips = new ChipSet(this.scene);
+    this.chips = new ChipSet(this.set);
     this.chips.onLand = (_, impact) => this.sound.chip(impact);
     this.number = new NumberDisplay();
     this.number.group.position.set(0, 2.1, -0.5);
     this.particles = new Particles();
-    this.scene.add(this.number.group, this.particles.points);
+    this.set.add(this.number.group, this.particles.points);
 
     this.heat = new Spring(tuning.heat, { frequency: 0.7, damping: 1 });
     this.heatBoost = 0; // from wins
@@ -92,6 +95,13 @@ export class Stage {
     this.setMood(1);
   }
 
+  // Everything at a table is measured from its middle.
+  setTable({ x, z }, home) {
+    this.set.position.set(x, 0, z);
+    this.rig.origin = [x, 0, z];
+    this.rig.home = home;
+  }
+
   // 0 = warm evening room, 1 = crisp light on the card table.
   setMood(k) {
     const mix = (a, b) => a + (b - a) * k;
@@ -103,8 +113,9 @@ export class Stage {
     this.sun.intensity = mix(1.5, 1.75);
     // The shadow picture stretches to cover the room, or tightens on the table
     const far = mix(3.6, 1);
-    this.sun.position.set(-4 * far, 11 * far, 4 * far + mix(5, 0));
-    this.sun.target.position.set(0, 0, mix(5, 0));
+    const { x, z } = this.set.position;
+    this.sun.position.set(-4 * far + x * k, 11 * far, 4 * far + mix(5, z));
+    this.sun.target.position.set(x * k, 0, mix(5, z));
     const c = this.sun.shadow.camera;
     Object.assign(c, { left: mix(-27, -8), right: mix(27, 8), top: mix(23, 6), bottom: mix(-23, -6), near: 2, far: mix(80, 22) });
     c.updateProjectionMatrix();

@@ -45,8 +45,9 @@ const CHIP_COUNT = { small: 7, medium: 12, big: 22, huge: 36 };
 // Show a win. `returned` includes the stake, exactly as the engine reports it.
 // `paid` is the chips to hand over when that differs from the overall profit,
 // as when one split hand wins and the other loses.
+// `center` is where on the table it happens.
 // If there was no profit this does nothing, so a loss cannot be celebrated.
-export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null }) {
+export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null, center = [0, 0], numberAt = [center[0], 2.1, center[1] - 0.5], numberSize = 1 }) {
   const { tier, profit } = classifyPayout(bet, returned);
   if (!tier) return;
   const { sound, rig, director, particles, number, chips } = stage;
@@ -63,14 +64,16 @@ export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null
   }
 
   // 2. The amount climbs, in quick steps that get quicker
+  const [cx, cz] = center;
+  number.group.position.set(...numberAt);
   number.start(tier);
   const steps = countSteps(profit, CONFIG.payoutTiers.find((t) => t.name === tier).steps);
   const grown = { small: 0.8, medium: 1, big: 1.25, huge: 1.5 }[tier];
-  if (spectacular) { rig.pushTo([0, 2, 0.5], 0.13, 0.8); sound.fire(huge ? 2.6 : 1.7); }
+  if (spectacular) { rig.pushTo([cx, 2, cz + 0.5], 0.13, 0.8); sound.fire(huge ? 2.6 : 1.7); }
   for (let i = 0; i < steps.length; i++) {
     const k = (i + 1) / steps.length;
     number.show(steps[i]);
-    number.size.target = 0.55 + (grown - 0.55) * k;
+    number.size.target = (0.55 + (grown - 0.55) * k) * numberSize;
     sound.note(note + i, 0.13 + 0.1 * k);
     if (spectacular) {
       number.fire.target = k * (huge ? 1.2 : 0.8);
@@ -90,7 +93,7 @@ export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null
     rig.kick(huge ? 1.8 : 1.1);
     rig.shake(huge ? 0.95 : 0.65);
     stage.flash(huge ? '#ff9a3c' : '#ffc46b', huge ? 0.5 : 0.28);
-    particles.burst(0, 1.9, -0.4, huge ? 170 : 80, { speed: huge ? 9 : 6.5, up: 5, life: 1.2, size: 0.12, bright: 2.2 });
+    particles.burst(cx, 1.9, cz - 0.4, huge ? 170 : 80, { speed: huge ? 9 : 6.5, up: 5, life: 1.2, size: 0.12, bright: 2.2 });
   }
   yield CHECKPOINT;
 
@@ -99,11 +102,11 @@ export function* celebrate(stage, { bet, returned, cards = [], pile, paid = null
   const gap = Math.min(0.045, 0.7 / won.length);
   const stream = 0.44;
   won.forEach((value, i) => {
-    const chip = chips.add(value, 0, 0.4, 0.2);
+    const chip = chips.add(value, cx, 0.4, cz + 0.2);
     const a = i * 2.4; const r = 1.1 + (i % 6) * 0.38;
     chip.scale.snap(0.3); chip.scale.target = 1;
     // A fountain: up and out, then each one peels away toward the pile
-    chip.fly(throwPath([0, 0.4, 0.2], [Math.cos(a) * r, 0.3, 0.2 + Math.sin(a) * r * 0.6], 1.05 + (i % 5) * 0.05, 8 + (i % 3) * 1.5));
+    chip.fly(throwPath([cx, 0.4, cz + 0.2], [cx + Math.cos(a) * r, 0.3, cz + 0.2 + Math.sin(a) * r * 0.6], 1.05 + (i % 5) * 0.05, 8 + (i % 3) * 1.5));
     pile.chips.push(chip); // owned straight away; only the picture is late
     pile.spot(chip, pile.chips.length - 1);
     chip.at(0.36 + i * gap, () => chip.swoop(...pile.slot(chip.place), stream));

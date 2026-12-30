@@ -160,6 +160,7 @@ class Chip {
 // All chips in the game. Each value is a single draw call however many there are.
 export class ChipSet {
   constructor(scene) {
+    this.size = 1; // roulette uses smaller chips
     this.chips = [];
     this.onLand = null;
     const h = CHIP_H / 2; const b = 0.018;
@@ -201,7 +202,7 @@ export class ChipSet {
         this.onLand?.(c, impact);
         // The stack it lands on feels the hit
         for (const o of this.chips) {
-          if (o !== c && Math.abs(o.x.value - c.x.value) < 0.3 && Math.abs(o.z.value - c.z.value) < 0.3 && c.y.value - o.y.value < CHIP_H * 3.5) o.jolt(Math.min(1, impact / 9));
+          if (o !== c && Math.abs(o.x.value - c.x.value) < 0.3 * this.size && Math.abs(o.z.value - c.z.value) < 0.3 * this.size && c.y.value - o.y.value < CHIP_H * 3.5) o.jolt(Math.min(1, impact / 9));
         }
       }
       const n = counts.get(c.value) ?? 0;
@@ -209,8 +210,8 @@ export class ChipSet {
       const t = c.lean;
       this.axis.set(Math.cos(c.leanDir), 0, Math.sin(c.leanDir));
       this.q.setFromAxisAngle(this.axis, t).multiply(this.q2.setFromAxisAngle(this.up, c.turn));
-      this.p.set(c.x.value, c.y.value + (c.flight ? 0 : Math.sin(t) * CHIP_R), c.z.value);
-      this.s.setScalar(Math.max(0.001, c.scale.value));
+      this.p.set(c.x.value, c.y.value + (c.flight ? 0 : Math.sin(t) * CHIP_R * this.size), c.z.value);
+      this.s.setScalar(Math.max(0.001, c.scale.value * this.size));
       this.m.compose(this.p, this.q, this.s);
       for (const mesh of this.meshes.get(c.value)) mesh.setMatrixAt(n, this.m);
       counts.set(c.value, n + 1);
@@ -233,10 +234,11 @@ export class ChipPile {
   slot(i) {
     const col = Math.floor(i / this.perColumn);
     const row = Math.floor(col / this.columns);
+    const { size } = this.set;
     return [
-      this.x + ((col % this.columns) - (this.columns - 1) / 2) * 0.74 + (Math.random() - 0.5) * 0.05,
-      CHIP_H / 2 + 0.005 + (i % this.perColumn) * CHIP_H,
-      this.z + row * 0.74 + (Math.random() - 0.5) * 0.05,
+      this.x + (((col % this.columns) - (this.columns - 1) / 2) * 0.74 + (Math.random() - 0.5) * 0.05) * size,
+      (CHIP_H / 2 + (i % this.perColumn) * CHIP_H) * size + 0.008,
+      this.z + (row * 0.74 + (Math.random() - 0.5) * 0.05) * size,
     ];
   }
 

@@ -16,6 +16,7 @@ export class CameraRig {
     this.trauma = 0;
     this.time = 0;
     this.pullBack = 1;
+    this.origin = [0, 0, 0]; // where the current table stands; springs are measured from it
     this.override = null; // { position, look } while something else is steering
   }
 
@@ -52,8 +53,8 @@ export class CameraRig {
     const c = this.camera;
     const drift = tuning.reducedMotion ? 0 : 0.12;
     const t = this.time * 0.35;
-    const [px, py, pz] = this.override?.position ?? this.pos.map((s) => s.value);
-    const [lx, ly, lz] = this.override?.look ?? this.look.map((s) => s.value);
+    const [px, py, pz] = this.override?.position ?? this.pos.map((s, i) => s.value + this.origin[i]);
+    const [lx, ly, lz] = this.override?.look ?? this.look.map((s, i) => s.value + this.origin[i]);
     const zoom = this.pullBack * (1 + this.punch.value * 0.02);
     c.position.set(
       lx + (px - lx) * zoom + wobble(t, 1) * drift * 1.6,

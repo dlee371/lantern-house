@@ -20,11 +20,26 @@ const material = (uniforms, fragmentShader) => new THREE.ShaderMaterial({
   uniforms, vertexShader: QUAD_VERTEX, fragmentShader, depthTest: false, depthWrite: false,
 });
 
+// Not every phone can draw into the compact format, so ask before using it.
+function pickFormat(renderer) {
+  const gl = renderer.getContext();
+  for (const format of [COMPACT_HDR, { type: THREE.HalfFloatType }]) {
+    const probe = new THREE.WebGLRenderTarget(4, 4, { ...format, samples: 2 });
+    renderer.setRenderTarget(probe);
+    const works = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    renderer.setRenderTarget(null);
+    probe.dispose();
+    if (works) return format;
+  }
+  return {}; // plain colour: no glow, but it runs
+}
+
 // Light glow, scanlines, curve, vignette and flash. The glow works on small
 // copies of the picture, and everything else happens in one final pass.
 export class PostEffects {
   constructor(renderer) {
     this.renderer = renderer;
+    this.format = pickFormat(renderer);
     this.scene = new THREE.Scene();
     this.camera = new THREE.Camera();
     this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
@@ -78,7 +93,7 @@ export class PostEffects {
 
   setSize(width, height, samples) {
     this.main?.dispose();
-    this.main = new THREE.WebGLRenderTarget(width, height, { ...COMPACT_HDR, samples, resolveDepthBuffer: false });
+    this.main = new THREE.WebGLRenderTarget(width, height, { ...this.format, samples, resolveDepthBuffer: false });
     const w = Math.ceil(width / 4); const h = Math.ceil(height / 4);
     this.a.setSize(w, h); this.b.setSize(w, h);
     this.c.setSize(Math.ceil(w / 3), Math.ceil(h / 3)); this.d.setSize(Math.ceil(w / 3), Math.ceil(h / 3));

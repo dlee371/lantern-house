@@ -16,7 +16,10 @@ const KEYS = {
 
 // The village room: walking, who and what is nearby, and the follow camera.
 export class World {
-  constructor(stage) {
+  // `tables` maps a name to { group }: the real card and wheel tables.
+  constructor(stage, tables) {
+    this.tables = tables;
+    this.current = null; // the table being sat at
     this.stage = stage;
     this.room = new Room(stage.scene);
     this.held = new Set();
@@ -33,13 +36,13 @@ export class World {
     };
     this.player = add('player', L.START, Math.PI);
     this.host = add('host', L.HOST, 0.7);
-    this.dealer = add('dealer', L.DEALER, 0);
+    this.dealers = [add('dealer', L.dealerOf(L.TABLES.blackjack), 0), add('croupier', L.dealerOf(L.TABLES.roulette), 0)];
     this.player.onStep = () => stage.sound.step();
     this.greeted = false;
     this.focus = [new Spring(0, { frequency: 0.8, damping: 1 }), new Spring(L.START.z - 3, { frequency: 0.8, damping: 1 })];
 
     this.places = [
-      { kind: 'table', spot: L.STOOL, height: 1.2, reach: 4.8, label: 'Sit down' },
+      ...Object.entries(L.TABLES).map(([id, t]) => ({ kind: 'table', id, spot: L.stoolOf(t), height: 1.2, reach: 4.8, label: `Play ${t.name}` })),
       { kind: 'host', spot: L.HOST, height: 2.6, reach: 4, label: 'Talk' },
       ...L.COVERED.map((t) => ({ kind: 'covered', name: t.name, spot: t, height: 1.2, reach: 5.3, label: 'Look' })),
     ];
@@ -59,10 +62,16 @@ export class World {
     this.room.setPresence(presence);
     bend.amount.value = BEND * (1 - mix);
     const fall = Math.max(0, 1 - presence - 0.3) / 0.7;
-    for (const v of [this.player, this.host, this.dealer]) {
+    for (const v of [this.player, this.host, ...this.dealers]) {
       v.group.visible = presence > 0.02;
       v.fallen = 46 * fall ** 3;
       v.setLight(Math.max(0, 1 - (1 - presence) * 1.8));
+    }
+    // The other tables leave with the room. The one you sit at stays.
+    for (const [id, { group }] of Object.entries(this.tables)) {
+      const here = id === this.current;
+      group.visible = here || presence > 0.02;
+      group.position.y = here ? 0 : -46 * fall ** 3;
     }
   }
 
@@ -73,7 +82,7 @@ export class World {
   }
 
   aimCamera(snap = false) {
-    this.focus[0].target = Math.max(-12, Math.min(12, this.pos.x));
+    this.focus[0].target = Math.max(-8.5, Math.min(8.5, this.pos.x));
     this.focus[1].target = Math.max(-4.5, Math.min(23, this.pos.z - 1.5));
     if (snap) for (const f of this.focus) f.snap(f.target);
   }
@@ -110,9 +119,9 @@ export class World {
       this.host.arms[1].rotation.x = -2.6;
       this.host.arms[1].rotation.z = Math.sin(time * 8) * 0.35;
     } else this.host.arms[1].rotation.z = 0;
-    this.dealer.step(dt, 0);
+    for (const d of this.dealers) d.step(dt, 0);
     this.host.group.position.y = L.FLOOR - this.host.fallen;
-    this.dealer.group.position.y = L.FLOOR + 1.1 - this.dealer.fallen; // stands on a step to see over the table
+    for (const d of this.dealers) d.group.position.y = L.FLOOR + 1.1 - d.fallen; // stands on a step to see over the table
 
     this.near = null;
     let best = Infinity;

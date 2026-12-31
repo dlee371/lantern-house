@@ -11,6 +11,7 @@ const PER_VALUE = 90;
 const COLORS = {
   1: ['#e9e2d3', '#6d6a75'], 5: ['#c4553c', '#fff3dd'], 10: ['#3c7fb8', '#fff3dd'],
   50: ['#d98a2b', '#fff3dd'], 100: ['#2b2f3a', '#f1c45c'], 500: ['#7a3f9d', '#ffe3a1'], 1000: ['#c22a45', '#ffd767'],
+  5000: ['#e88aa8', '#5b1f3a'], 25000: ['#2f8f5b', '#fff3dd'], 100000: ['#1f2f66', '#9fe3ff'], 1000000: ['#e9b93c', '#5b1425'],
 };
 
 function topTexture(value, [base, accent]) {
@@ -25,8 +26,8 @@ function topTexture(value, [base, accent]) {
   g.strokeStyle = accent; g.lineWidth = 5;
   g.beginPath(); g.arc(0, 0, 82, 0, 7); g.stroke();
   g.fillStyle = accent; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.font = `700 ${value >= 1000 ? 66 : value >= 100 ? 78 : 92}px "Times New Roman", Times, serif`;
-  g.fillText(String(value), 0, 6);
+  g.font = `700 ${value >= 100000 ? 70 : value >= 1000 ? 66 : value >= 100 ? 78 : 92}px "Times New Roman", Times, serif`;
+  g.fillText(value >= 1e6 ? `${value / 1e6}M` : value >= 5000 ? `${value / 1000}K` : String(value), 0, 6);
   return finish(c);
 }
 

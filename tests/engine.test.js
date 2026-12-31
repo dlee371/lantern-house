@@ -3,6 +3,7 @@ import { createRng } from '../src/engine/rng.js';
 import { makeDeck, shuffle } from '../src/engine/cards.js';
 import { classifyPayout, countSteps } from '../src/engine/payout.js';
 import { chipsFor } from '../src/engine/chips.js';
+import { CONFIG } from '../src/config.js';
 
 const key = (c) => c.rank + c.suit;
 const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -50,6 +51,16 @@ describe('payout tiers', () => {
 });
 
 describe('chipsFor', () => {
+  it('never needs a mountain of chips, however rich you are', () => {
+    for (const n of [9999, 50000, 199999, 700000, 999999, 3000000, 9999999]) for (const min of [1, 18, 20]) {
+      const chips = chipsFor(n, min);
+      expect(chips.length).toBeLessThanOrEqual(45);
+      expect(chips.reduce((a, b) => a + b, 0)).toBe(n);
+    }
+  });
+  it('has chip values that each divide into the next one up', () => {
+    CONFIG.chipValues.forEach((v, i, all) => { if (i) expect(all[i - 1] % v).toBe(0); });
+  });
   it('always adds up, with or without breaking chips', () => {
     for (let n = 0; n <= 3000; n++) {
       expect(sum(chipsFor(n))).toBe(n);

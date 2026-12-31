@@ -106,7 +106,7 @@ export const CONFIG = {
   },
 
   // Highest first. 1 and 5 exist because baccarat commission leaves odd amounts.
-  chipValues: [1000, 500, 100, 50, 10, 5, 1],
+  chipValues: [1000000, 100000, 25000, 5000, 1000, 500, 100, 50, 10, 5, 1],
 
   // Tier = profit divided by bet. The highest tier reached wins.
   payoutTiers: [

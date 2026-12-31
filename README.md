@@ -4,7 +4,7 @@
 
 A small, cozy 3D card house that runs in the browser. Walk around a lantern-lit room, sit down, and the evening turns into a card table with weight, sparks and a heartbeat.
 
-**Play:** the link goes here once the game is online.
+**Play:** https://dlee371.github.io/lantern-house/
 
 It uses play chips only. There is no real money, no purchases, no ads, no accounts and no timers.
 

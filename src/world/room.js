@@ -54,7 +54,7 @@ function floorTexture() {
     rug(0, 0.6, 10, 7.6, [RED, '#c4553f', RED, '#8c2833']);
     rug(L.TABLES.roulette.x, L.TABLES.roulette.z + 1.4, 7.2, 6.6, ['#3d6a78', '#55889a', '#3d6a78', '#2f5663']);
     rug(L.TABLES.baccarat.x, L.TABLES.baccarat.z + 1.4, 6.6, 6.6, ['#6b3a5e', '#8f5a7d', '#6b3a5e', '#522b49']);
-    for (const t of L.COVERED) rug(t.x, t.z, 5.4, 5.2, ['#3d6a78', '#55889a', '#3d6a78']);
+    rug(L.TABLES.poker.x, L.TABLES.poker.z - 0.2, 9, 6.2, ['#2f5a48', '#4b7d63', '#2f5a48', '#23463a']);
     rug(0, 14, 3.4, 2.1, ['#6d7f3f', '#8c9c52', '#6d7f3f']);
   });
 }
@@ -74,6 +74,7 @@ function signTexture(kind) {
     g.strokeStyle = GOLD; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24);
     if (kind === 'blackjack') drawSuit(g, 'spades', w / 2, 112, 130);
     else if (kind === 'baccarat') { g.fillStyle = '#6b3a5e'; g.font = '700 150px "Times New Roman", Times, serif'; g.textAlign = 'center'; g.fillText('9', w / 2, 162); }
+    else if (kind === 'poker') { drawSuit(g, 'hearts', w / 2 - 38, 112, 92); drawSuit(g, 'spades', w / 2 + 38, 112, 92); }
     else drawWheel(g, w / 2, 112, 70);
     g.fillStyle = '#3a2010'; g.textAlign = 'center'; g.font = '700 46px "Times New Roman", Times, serif';
     g.fillText(kind[0].toUpperCase() + kind.slice(1), w / 2, 244, w - 50);
@@ -87,18 +88,6 @@ function plant(b, x, z, big = 1) {
     b.ball(i % 2 ? LEAF : LEAF_DARK, 0.62, x + Math.cos(a) * r * big, F + y * big, z + Math.sin(a) * r * big,
       { sx: 0.62 * big, sy: 1.35 * big, sz: 0.62 * big, rz: -Math.cos(a) * 0.55, rx: Math.sin(a) * 0.55 });
   }
-}
-
-function coveredTable(b, x, z, cloth) {
-  const folds = 16;
-  b.tube(cloth, 2.9, 2.95, 0.12, x, F + 2.25, z);
-  b.ring(cloth, 2.9, 0.13, x, F + 2.22, z);
-  for (let i = 0; i < folds; i++) { // hanging cloth, gathered into soft folds
-    const a = (i / folds) * Math.PI * 2;
-    b.pill(cloth, 0.52, 1.25, x + Math.cos(a) * 2.62, F + 1.15, z + Math.sin(a) * 2.62, { rx: Math.sin(a) * 0.1, rz: -Math.cos(a) * 0.1 });
-  }
-  b.tube(cloth, 2.5, 2.7, 2.1, x, F + 1.1, z);
-  b.tube(CREAM, 0.42, 0.5, 0.5, x, F + 2.55, z); // a tea light waiting on top
 }
 
 // The whole village room. `setPresence(k)` brings it in (1) or lets it fall
@@ -233,7 +222,6 @@ export class Room {
       b.ball(GOLD, 0.42, x + 2.4, F + 6.1, z + 0.6);
     });
     L.PLANTS.forEach((p, i) => make(0.08 + i * 0.03, (b) => plant(b, p.x, p.z, 0.95 + (i % 3) * 0.12)));
-    L.COVERED.forEach((t, i) => make(0.1 + i * 0.05, (b) => coveredTable(b, t.x, t.z, ['#6f9a86'][i])));
 
     // Table legs and stools: the last to go
     for (const t of Object.values(L.TABLES)) make(0.3, (b) => {

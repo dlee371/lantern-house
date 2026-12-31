@@ -44,7 +44,6 @@ export class World {
     this.places = [
       ...Object.entries(L.TABLES).map(([id, t]) => ({ kind: 'table', id, spot: L.stoolOf(t), height: 1.2, reach: 4.8, label: `Play ${t.name}` })),
       { kind: 'host', spot: L.HOST, height: 2.6, reach: 4, label: 'Talk' },
-      ...L.COVERED.map((t) => ({ kind: 'covered', name: t.name, spot: t, height: 1.2, reach: 5.3, label: 'Look' })),
     ];
     this.near = null;
     this.setMix(0);
@@ -83,7 +82,7 @@ export class World {
 
   aimCamera(snap = false) {
     this.focus[0].target = Math.max(-8.5, Math.min(8.5, this.pos.x));
-    this.focus[1].target = Math.max(-4.5, Math.min(23, this.pos.z - 1.5));
+    this.focus[1].target = Math.max(-8.5, Math.min(23, this.pos.z - 1.5));
     if (snap) for (const f of this.focus) f.snap(f.target);
   }
 

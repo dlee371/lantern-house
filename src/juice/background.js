@@ -50,10 +50,10 @@ export class SwirlBackground {
     this.camera = new THREE.Camera();
     // What the main scene shows: the small picture, stretched behind everything.
     this.mesh = new THREE.Mesh(quad, new THREE.ShaderMaterial({
-      uniforms: { map: { value: this.target.texture } },
+      uniforms: { map: { value: this.target.texture }, dim: { value: 0 } },
       // Placed at the far distance and drawn last, so hidden parts cost nothing.
       vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 1.0, 1.0); }',
-      fragmentShader: 'varying vec2 vUv; uniform sampler2D map; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb, 1.0); }',
+      fragmentShader: 'varying vec2 vUv; uniform sampler2D map; uniform float dim; void main() { gl_FragColor = vec4(texture2D(map, vUv).rgb * (1.0 - dim), 1.0); }',
       depthWrite: false,
     }));
     this.mesh.frustumCulled = false;

@@ -6,6 +6,7 @@ import { tuning } from './juice/tuning.js';
 import { CardFactory } from './juice/cards.js';
 import { BaccaratTable } from './tables/baccarat/baccarat.js';
 import { BlackjackTable } from './tables/blackjack/blackjack.js';
+import { PokerTable } from './tables/poker/poker.js';
 import { RouletteTable } from './tables/roulette/roulette.js';
 import { WorldUi } from './ui/worldUi.js';
 import { TABLES, stoolOf } from './world/layout.js';
@@ -26,6 +27,7 @@ export class Game {
       blackjack: new BlackjackTable(stage, shared),
       roulette: new RouletteTable(stage, { ...shared, origin: TABLES.roulette }),
       baccarat: new BaccaratTable(stage, { ...shared, origin: TABLES.baccarat }),
+      poker: new PokerTable(stage, { ...shared, origin: TABLES.poker }),
     };
     this.table = this.tables.blackjack; // the one last sat at
     this.stool = stoolOf(TABLES.blackjack);
@@ -60,7 +62,6 @@ export class Game {
     if (this.mode !== 'world' || this.ui.talking || !near) return;
     if (near.kind === 'table') this.sit(near.id);
     if (near.kind === 'host') this.talkToHost();
-    if (near.kind === 'covered') this.say('A note on the cloth', [`The ${near.name} table is still being polished. It isn't open yet.`]);
   }
 
   say(name, lines, speaker = null) {
@@ -77,7 +78,7 @@ export class Game {
     if (!this.world.greeted) {
       lines = ['Come in, come in, out of the dark! Welcome to Lantern House.',
         'I keep the lamps lit and the tea warm. The cards look after themselves.',
-        'Blackjack is in the middle, with roulette to the left and baccarat to the right. Hop on a stool when you like.'];
+        'Blackjack is in the middle, with roulette to the left and baccarat to the right. Four friends play poker at the back. Hop on a stool when you like.'];
     } else if (chips > start) lines = [`${(chips - start).toLocaleString('en-US')} chips up! The lanterns are burning brighter for you.`];
     else if (chips < start) lines = ['A quiet run of cards, was it? The next hand never knows about the last one.'];
     else lines = ['Take your time. Nobody is ever hurried out of Lantern House.'];

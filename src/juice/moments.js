@@ -1,3 +1,4 @@
+import { tuning } from './tuning.js';
 import { chipsFor } from '../engine/chips.js';
 import { classifyPayout, countSteps } from '../engine/payout.js';
 import { CONFIG } from '../config.js';
@@ -12,7 +13,7 @@ export function* revealCard(stage, card, drama = 1) {
   const { sound, rig, director, particles } = stage;
   const x = card.x.target; const z = card.z.target;
   sound.tension(1.15 * drama);
-  rig.pushTo([x, 1.8, z + 1.8], 0.45 * drama, 0.75 / drama, [x, 1.25, z + 0.2]);
+  if (!tuning.reducedMotion) rig.pushTo([x, 1.8, z + 1.8], 0.45 * drama, 0.75 / drama, [x, 1.25, z + 0.2]);
   card.lift.frequency = 1.3 / drama;
   card.lift.target = 1.15 * (0.4 + 0.6 * drama);
   card.tiltX.target = 0.3;

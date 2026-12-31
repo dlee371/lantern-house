@@ -30,7 +30,7 @@ export class TableUi {
       <dl><div><dt>Chips</dt><dd id="chips"></dd></div><div><dt>Bet</dt><dd id="bet"></dd></div></dl>
       <button id="rules-open">How to play</button> <button id="stand-up">Stand up</button>${this.extra}`;
     this.hud.querySelector('#stand-up').onclick = (e) => { e.currentTarget.blur(); this.onStand(); };
-    this.hud.querySelector('#rules-open').onclick = (e) => { e.currentTarget.blur(); this.rules.showModal(); };
+    this.hud.querySelector('#rules-open').onclick = (e) => { e.currentTarget.blur(); this.rules.showModal(); this.rules.scrollTop = 0; };
     this.bar.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -85,7 +85,8 @@ export class TableUi {
         last = next;
         el.textContent = text; el.className = `badge ${kind}`; el.hidden = !text;
       },
-      at(x, y) { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -50%)`; },
+      // Centred on the point, or ending there when `anchor` is 100
+      at(x, y, anchor = 50) { el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-${anchor}%, -50%)`; },
     };
   }
 }

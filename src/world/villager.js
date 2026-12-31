@@ -82,6 +82,10 @@ export class Villager {
     this.swing = new Spring(0, { frequency: 1.4, damping: 0.25 });
     this.heading = new Spring(0, { frequency: 2.6, damping: 0.75 });
     this.squash = new Spring(1, { frequency: 3.4, damping: 0.35 });
+    // Leaning in or back, and tilting the head: used at the poker table
+    this.lean = new Spring(0, { frequency: 1.6, damping: 0.7 });
+    this.tilt = new Spring(0, { frequency: 1.5, damping: 0.6 });
+    this.arm = new Spring(0, { frequency: 2.4, damping: 0.6 });
     this.stride = 0; this.pace = 0; this.time = Math.random() * 9; this.blinkIn = 2;
     this.talking = 0; this.seated = false; this.onStep = null;
     this.setLight(1);
@@ -98,6 +102,10 @@ export class Villager {
     const turn = Math.atan2(Math.sin(angle - this.heading.value), Math.cos(angle - this.heading.value));
     this.heading.target = this.heading.value + turn;
   }
+
+  // Push chips forward, or throw the arms up after a win
+  reach() { this.arm.velocity -= 9; }
+  cheer() { this.arm.velocity -= 22; this.squash.velocity -= 4; this.lean.target = 0; }
 
   // speed is 0 (still) to 1 (full walk).
   step(dt, speed) {
@@ -116,12 +124,14 @@ export class Villager {
     this.body.scale.set(1 / Math.sqrt(s), s, 1 / Math.sqrt(s));
     this.body.position.y = Math.abs(Math.cos(this.stride)) * 0.26 * p * calm;
     this.body.rotation.z = swing * 0.075 * p * calm;
-    this.body.rotation.x = 0.1 * p;
+    this.body.rotation.x = 0.1 * p + this.lean.step(dt);
     this.legs[0].rotation.x = this.seated ? -1.35 : swing * 0.85 * p;
     this.legs[1].rotation.x = this.seated ? -1.35 : -swing * 0.85 * p;
     this.arms[0].rotation.x = this.seated ? -0.7 : -swing * 0.75 * p;
     this.arms[1].rotation.x = this.seated ? -0.7 : this.lantern ? -0.55 + swing * 0.2 * p : swing * 0.75 * p;
-    this.head.rotation.z = -swing * 0.05 * p * calm + Math.sin(this.time * 0.7) * 0.03;
+    this.arm.step(dt);
+    if (this.seated) for (const a of this.arms) a.rotation.x += this.arm.value * calm;
+    this.head.rotation.z = this.tilt.step(dt) - swing * 0.05 * p * calm + Math.sin(this.time * 0.7) * 0.03;
     this.head.rotation.x = this.talking > 0 ? Math.sin(this.time * 8) * 0.06 : 0;
     this.talking = Math.max(0, this.talking - dt);
 
@@ -140,6 +150,11 @@ export const LOOKS = {
   player: { robe: '#2f7f8a', trim: '#e7b24a', skin: '#f0c39c', hair: '#5b3524', cap: '#d9643f', scarf: '#f4dfb8', lantern: true },
   host: { robe: '#7d3f5e', trim: '#e7b24a', skin: '#c98d62', hair: '#e8e2da', apron: '#f4dfb8', glasses: true, bun: '#d9643f' },
   croupier: { robe: '#7a2f36', trim: '#e7b24a', skin: '#e3b088', hair: '#c9793f', scarf: '#1d4f5e', bun: '#e7b24a' },
+  // The four at the poker table
+  careful: { robe: '#7a6aa0', trim: '#f4dfb8', skin: '#f3cba8', hair: '#d9d3cc', bun: '#7a6aa0', glasses: true, apron: '#efe3f2' },
+  bold: { robe: '#c4553c', trim: '#ffd767', skin: '#c98d62', hair: '#2a1a16', cap: '#2b2f3a', scarf: '#ffd767' },
+  curious: { robe: '#5f8f4a', trim: '#fff3dd', skin: '#f0c39c', hair: '#c9793f', scarf: '#e88a8a' },
+  sharp: { robe: '#2b3a5c', trim: '#9fc3d6', skin: '#6f4630', hair: '#1f1a1d', bun: '#9fc3d6', scarf: '#9fc3d6' },
   banker: { robe: '#3f6b4f', trim: '#f4dfb8', skin: '#6f4630', hair: '#d9d3cc', scarf: '#e7b24a', glasses: true },
   dealer: { robe: '#2b3a5c', trim: '#f4dfb8', skin: '#8f5d3f', hair: '#241a1c', scarf: '#c4553c' },
 };

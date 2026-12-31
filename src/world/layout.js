@@ -10,7 +10,8 @@ export const PLAYER_RADIUS = 1;
 export const START = { x: 0, z: 24.5 };
 export const TABLES = { // open tables, by the middle of the felt
   blackjack: { x: 0, z: 0, name: 'blackjack' },
-  roulette: { x: -14.6, z: 5, name: 'roulette', bump: { x: -3.25, z: -0.1 } },
+  roulette: { x: -15.4, z: 5, name: 'roulette', bump: { x: -3.25, z: -0.1 } },
+  slots: { x: -6.4, z: -14.4, name: 'the slot machine', machine: true }, // stands against the back wall
   baccarat: { x: 15.2, z: 5, name: 'baccarat' },
   poker: { x: 12.4, z: -11, name: 'poker', seats: true }, // four villagers sit here, so it needs no dealer
 };
@@ -18,19 +19,19 @@ export const TABLES = { // open tables, by the middle of the felt
 export const SEATS = [
   { x: -6.95, z: 0.1, turn: Math.PI / 2 }, { x: -2.85, z: -4.75, turn: 0.2 }, { x: 2.85, z: -4.75, turn: -0.2 }, { x: 6.95, z: 0.1, turn: -Math.PI / 2 },
 ];
-export const stoolOf = (t) => ({ x: t.x, z: t.z + 5.7 });
+export const stoolOf = (t) => ({ x: t.x, z: t.z + (t.machine ? 4.3 : 5.7) });
 export const dealerOf = (t) => ({ x: t.x, z: t.z - 5.6 });
 export const STOOL = stoolOf(TABLES.blackjack);
 export const HOST = { x: -5.2, z: 11.2 };
 export const SHOP = { x: -14.5, z: -9.9 }; // where you stand to look at the counter
 export const KEEPER = { x: -14.5, z: -14 };
-export const SIGNS = [{ x: 5.2, z: 5.9, turn: -0.15, table: 'blackjack' }, { x: -7, z: 4.9, turn: 0.12, table: 'roulette' }, { x: 10, z: 10.4, turn: 0.12, table: 'baccarat' }, { x: 4.6, z: -5.6, turn: 0.15, table: 'poker' }];
+export const SIGNS = [{ x: 5.2, z: 5.9, turn: -0.15, table: 'blackjack' }, { x: -9.8, z: 10.4, turn: 0.12, table: 'roulette' }, { x: 10, z: 10.4, turn: 0.12, table: 'baccarat' }, { x: 8, z: -6.4, turn: 0.15, table: 'poker' }];
 export const FIREPLACE = { x: 0.6, z: -16 };
 export const COUNTER = { x: -14.5, z: -12 };
-export const PLANTS = [{ x: -20, z: 14.4 }, { x: 20, z: 14.4 }, { x: -6.4, z: -15.4 }, { x: 20, z: -1 }, { x: -20.2, z: -1.2 }];
+export const PLANTS = [{ x: -20, z: 14.4 }, { x: 20, z: 14.4 }, { x: 6, z: -15.6 }, { x: 20, z: -1 }, { x: -20.2, z: -1.2 }];
 export const LANTERNS = [ // hanging lights: x, height, z
   [-19.6, 6.6, -1.5], [19.8, 6.6, -1.8], [12.4, 7.6, -11], [-14.5, 6.6, -11], [-8.2, 7.4, -3], [7.5, 7.4, -1],
-  [-17.5, 6.2, 12.5], [17.5, 6.2, 12.5], [-4.6, 7.8, -12.5], [-20, 5.4, -15], [20, 5.4, -15],
+  [-17.5, 6.2, 12.5], [17.5, 6.2, 12.5], [-2.4, 7.8, -9], [-20, 5.4, -15], [20, 5.4, -15],
 ];
 export const PORCH_LANTERNS = [[-3.8, 2.3, 17], [3.8, 2.3, 17], [-6.4, 1.6, 23.6], [6.4, 1.6, 23.6]];
 
@@ -41,6 +42,7 @@ const frontWall = ROOM.right - DOOR.half;
 export const OBSTACLES = [
   ...Object.values(TABLES).flatMap((t) => {
     const stool = stoolOf(t); const dealer = dealerOf(t);
+    if (t.machine) return [box(t.x, t.z + 0.3, 6, 4.4), circle(stool.x, stool.z, 0.7)];
     const others = t.seats ? SEATS.map((s) => circle(t.x + s.x, t.z + s.z, 1)) : [circle(dealer.x, dealer.z, 1)];
     return [box(t.x, t.z, 12.6, 7.6), circle(stool.x, stool.z, 0.7), ...others];
   }),

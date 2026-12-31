@@ -31,7 +31,7 @@ export const CONFIG = {
   },
 
   // The most chips you must have held for each table to open. It then stays open.
-  opensAt: { blackjack: 0, roulette: 2000, baccarat: 4000, poker: 8000 },
+  opensAt: { blackjack: 0, slots: 0, roulette: 2000, baccarat: 4000, poker: 8000 },
 
   // Poker night: the stake each player brings, and how the blinds climb.
   night: {
@@ -65,6 +65,7 @@ export const CONFIG = {
   },
 
   blackjack: { decks: 6, reshuffleAt: 0.75, betStep: 10 },
+  slots: { bets: [10, 50, 100, 500] }, // the pictures and what they pay are in engine/slots.js
   roulette: { betStep: 10, history: 10 },
   baccarat: { decks: 8, reshuffleAt: 0.9, betStep: 20, commission: 5 }, // percent taken from Banker wins
   poker: {

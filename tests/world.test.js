@@ -27,7 +27,7 @@ describe('walking', () => {
     expect(p.x).toBeCloseTo(2, 5);
     expect(p.z).toBeCloseTo(-3, 5);
   });
-  it('can reach every stool and the host from the front door', () => {
+  it('can reach every stool, the host and the shop from the front door', () => {
     const seen = new Set(); const queue = [L.START]; const spots = [];
     while (queue.length) {
       const p = queue.pop();
@@ -36,6 +36,6 @@ describe('walking', () => {
       seen.add(k); spots.push(p);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) queue.push(go(p, dx, dz));
     }
-    for (const t of [...Object.values(L.TABLES).map(L.stoolOf), L.HOST]) expect(Math.min(...spots.map((p) => Math.hypot(p.x - t.x, p.z - t.z)))).toBeLessThan(3);
+    for (const t of [...Object.values(L.TABLES).map(L.stoolOf), L.HOST, L.SHOP]) expect(Math.min(...spots.map((p) => Math.hypot(p.x - t.x, p.z - t.z)))).toBeLessThan(3);
   });
 });

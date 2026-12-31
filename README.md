@@ -11,6 +11,7 @@ It uses play chips only. There is no real money, no purchases, no ads, no accoun
 ## What's inside
 
 - **Blackjack**, **roulette**, **baccarat** with a card you peel yourself, and **no-limit Texas hold'em** against four villagers with their own habits.
+- A **slot machine** with a lever you pull. Its reels are fair, and its rules card shows the exact chance of every win.
 - Tables open as your best chip total grows: roulette at 2,000, baccarat at 4,000 and poker at 8,000. Settings can open them all at once.
 - A counter with robes, hats, lantern lights and card backs. They change how things look, never the odds.
 - A poker night with rising blinds and no buying back in. Win it to see the ending.

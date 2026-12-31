@@ -5,10 +5,10 @@ import { Progress, SLOTS } from '../src/engine/progress.js';
 const reload = (p, chips) => new Progress(JSON.parse(JSON.stringify(p.toJSON(chips))));
 
 describe('opening tables', () => {
-  it('starts with only blackjack open', () => {
+  it('starts with only blackjack and the slot machine open', () => {
     const p = new Progress();
     expect(p.bank.chips).toBe(1000);
-    expect(Object.keys(CONFIG.opensAt).filter((t) => p.isOpen(t))).toEqual(['blackjack']);
+    expect(Object.keys(CONFIG.opensAt).filter((t) => p.isOpen(t))).toEqual(['blackjack', 'slots']);
   });
   it('opens exactly at the mark, and stays open after losing it all', () => {
     const p = new Progress();

@@ -11,6 +11,7 @@ import { PokerTable } from './tables/poker/poker.js';
 import { RouletteTable } from './tables/roulette/roulette.js';
 import { eraseSave, readSave, writeSave } from './ui/save.js';
 import { Shop } from './ui/shop.js';
+import { SlotMachine } from './tables/slots/slots.js';
 import { WorldUi } from './ui/worldUi.js';
 import { TABLES, stoolOf } from './world/layout.js';
 import { World } from './world/world.js';
@@ -31,6 +32,7 @@ export class Game {
     this.tables = {
       blackjack: new BlackjackTable(stage, shared),
       roulette: new RouletteTable(stage, { ...shared, origin: TABLES.roulette }),
+      slots: new SlotMachine(stage, { ...shared, origin: TABLES.slots }),
       baccarat: new BaccaratTable(stage, { ...shared, origin: TABLES.baccarat }),
       poker: new PokerTable(stage, { ...shared, origin: TABLES.poker, progress: this.progress, onNightWon: () => this.festival() }),
     };
@@ -156,7 +158,7 @@ export class Game {
     if (!this.world.greeted) {
       lines = ['Come in, come in, out of the dark! Welcome to Lantern House.',
         'I keep the lamps lit and the tea warm. The cards look after themselves.',
-        'Blackjack is in the middle. The other tables come out from under their cloths as your chips grow. Hop on a stool when you like.',
+        'Blackjack is in the middle, and the old slot machine stands by the fire. The other tables come out from under their cloths as your chips grow. Hop on a stool when you like.',
         'And if you want a new hat, Pip keeps the counter at the back.'];
     } else if (this.tables.poker.night) lines = ['The four of them kept your seat warm. Poker night is waiting for you.'];
     else if (this.isOpen('poker') && !this.progress.won) lines = ['They hold a poker night here, you know. One table, five players, no second chances.', 'Nobody has ever beaten all four of them. I keep a few hundred lanterns ready, just in case.'];
@@ -208,12 +210,12 @@ export class Game {
     const { rig } = stage;
     const from = { ...world.pos };
     const start = world.cameraSpot();
-    const { home, origin } = rig;
+    const { home, origin } = rig; const { leave = [0, -31, -7], arrive = [0, 9, -4] } = home.swoop ?? {};
     const seat = this.stool;
     const there = (p) => p.map((v, i) => v + origin[i]);
     world.player.face(Math.PI);
     // Down low behind the player, past the shoulder, then up over the felt.
-    const fly = new Flight(start.position, [0, -31, -7], there(home.position), [0, 9, -4], SHOT);
+    const fly = new Flight(start.position, leave, there(home.position), arrive, SHOT);
     const look = new Flight(start.look, [0, 0, 0], there(home.look), [0, 0, -2], SHOT);
     stage.sound.swoop(SHOT, true);
     let opened = false; let seated = false;
@@ -257,7 +259,7 @@ export class Game {
     const beside = { x: seat.x, z: seat.z + 2.4 };
     world.pos = beside; world.aimCamera(true);
     const end = world.cameraSpot();
-    const fly = new Flight(from(rig.pos), [0, -10, 5], end.position, [0, 9, 5], SHOT);
+    const fly = new Flight(from(rig.pos), rig.home.swoop?.rise ?? [0, -10, 5], end.position, [0, 9, 5], SHOT);
     const look = new Flight(from(rig.look), [0, 0, 0], end.look, [0, 0, 0], SHOT);
     stage.sound.swoop(SHOT, false);
     let hopping = false;

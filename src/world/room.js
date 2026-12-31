@@ -55,6 +55,7 @@ function floorTexture() {
     rug(L.TABLES.roulette.x, L.TABLES.roulette.z + 1.4, 7.2, 6.6, ['#3d6a78', '#55889a', '#3d6a78', '#2f5663']);
     rug(L.TABLES.baccarat.x, L.TABLES.baccarat.z + 1.4, 6.6, 6.6, ['#6b3a5e', '#8f5a7d', '#6b3a5e', '#522b49']);
     rug(L.TABLES.poker.x, L.TABLES.poker.z - 0.2, 9, 6.2, ['#2f5a48', '#4b7d63', '#2f5a48', '#23463a']);
+    rug(L.TABLES.slots.x, L.TABLES.slots.z + 3.2, 4, 2.6, ['#a9620f', '#c98a3c', '#a9620f']);
     rug(0, 14, 3.4, 2.1, ['#6d7f3f', '#8c9c52', '#6d7f3f']);
   });
 }
@@ -226,8 +227,8 @@ export class Room {
 
     // Table legs and stools: the last to go
     for (const t of Object.values(L.TABLES)) make(0.3, (b) => {
-      b.box(WOOD_DARK, 9.4, 0.5, 4.6, t.x, -0.42, t.z);
-      for (const s of [-1, 1]) b.spin(WOOD, [[1.5, 0], [1.4, 0.25], [0.6, 0.5], [0.5, 1.3], [0.9, 1.9]], t.x + s * 3.4, F, t.z);
+      if (!t.machine) b.box(WOOD_DARK, 9.4, 0.5, 4.6, t.x, -0.42, t.z);
+      if (!t.machine) for (const s of [-1, 1]) b.spin(WOOD, [[1.5, 0], [1.4, 0.25], [0.6, 0.5], [0.5, 1.3], [0.9, 1.9]], t.x + s * 3.4, F, t.z);
       const { x, z } = L.stoolOf(t);
       b.spin(WOOD, [[0.8, 0], [0.7, 0.15], [0.22, 0.3], [0.22, 1.2], [0.7, 1.3]], x, F, z);
       b.tube(RED, 0.85, 0.85, 0.34, x, F + 1.45, z);

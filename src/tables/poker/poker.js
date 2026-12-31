@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../../config.js';
 import { chipsFor } from '../../engine/chips.js';
+import { PokerNight } from '../../engine/night.js';
 import { Poker } from '../../engine/poker.js';
 import { describe, scoreHand } from '../../engine/pokerHands.js';
 import { createRng } from '../../engine/rng.js';
@@ -59,8 +60,10 @@ function buildStool(x, z) {
 
 // Shows what the poker engine decided, and asks the villagers for their moves.
 export class PokerTable {
-  constructor(stage, { seed, bank, origin, onStand, factory }) {
-    Object.assign(this, { stage, bank, origin, factory });
+  constructor(stage, { seed, bank, origin, onStand, factory, progress = null, onNightWon = () => {} }) {
+    Object.assign(this, { stage, bank, origin, factory, progress, onNightWon });
+    this.night = progress?.night ? new PokerNight(progress.night) : null; // a poker night you left halfway
+    this.nightEnd = null;
     this.home = { position: [0, 11.2, 8.7], look: [0, 0, -0.35] };
     this.game = new Poker({ rng: createRng(seed), chips: [0, ...WHO.map(() => BUY_IN)] });
     this.mind = createRng((seed ^ 0x9e3779b9) >>> 0); // villagers' own dice, separate from the deck
@@ -95,7 +98,8 @@ export class PokerTable {
     this.playing = false; this.folded = new Set(); this.inPot = 0; this.pots = null;
     this.amount = 0; this.asked = null; this.hurry = false;
 
-    this.ui = new TableUi({ title: 'Poker', rules: RULES, onAction: (a) => this.act(a), onStand });
+    this.ui = new TableUi({ title: 'Poker', rules: RULES, onAction: (a) => this.act(a), onStand, extra: '<p class="night" id="night"></p>' });
+    this.invite = this.buildInvite();
     this.tags = SPOT.map(() => this.ui.createBadge());
     this.says = SPOT.map(() => this.ui.createBadge());
     this.potTag = this.ui.createBadge();
@@ -105,6 +109,9 @@ export class PokerTable {
   }
 
   get atStake() { return this.game.phase === 'betting' && !this.game.players[ME].folded ? this.game.players[ME].put : 0; }
+  // What would be yours if the page closed right now. Bets in the pot are not.
+  get safeChips() { return this.playing && !this.night ? this.reserve + this.game.players[ME].chips : this.bank.chips; }
+  get safeNight() { return this.night ? this.night.save(this.game, this.playing) : null; }
   get allCards() { return [...this.hands.flat(), ...this.board, ...this.gone]; }
   get myTurn() { return this.playing && this.game.turn === ME && !this.stage.director.busy; }
 
@@ -128,12 +135,78 @@ export class PokerTable {
     this.stage.chips.size = CHIP_SIZE;
     this.rise.target = 1;
     this.active = true;
+    if (this.night) this.setNightChips(); else this.setUsualChips();
+    this.piles.forEach((p, s) => { p.fill(this.game.players[s].chips, s ? 10 : 16); p.rise(); });
+    this.stage.sound.deal();
+    if (this.night) this.ui.say('Everyone waited for you. Poker night goes on.', 4);
+    else if (this.bank.chips > BUY_IN) this.ui.say(`You sit down with ${fmt(BUY_IN)} chips, the most this table allows. The rest stay safe.`, 4);
+  }
+
+  setUsualChips() {
+    this.game.setBlinds(CONFIG.poker);
     this.buyIn();
     // Very short or very tall stacks start again when you come back
     this.game.players.forEach((p, s) => { if (s !== ME && (p.chips < BLIND || p.chips > BUY_IN * 3)) this.game.setChips(s, BUY_IN); });
-    this.piles.forEach((p, s) => { p.fill(this.game.players[s].chips, s ? 10 : 16); p.rise(); });
-    this.stage.sound.deal();
-    if (this.bank.chips > BUY_IN) this.ui.say(`You sit down with ${fmt(BUY_IN)} chips, the most this table allows. The rest stay safe.`, 4);
+  }
+
+  // ------------------------------------------------------------- poker night
+  buildInvite() {
+    const { stake, handsPerLevel } = CONFIG.night;
+    const el = document.createElement('dialog');
+    el.className = 'rules';
+    el.innerHTML = `<h2>Poker night</h2>
+      <p>All five of you bring <strong>${fmt(stake)} chips</strong>. Whoever ends up with every chip wins the lot: ${fmt(stake * SPOT.length)}.</p>
+      <p>Nobody buys back in, and the blinds go up every ${handsPerLevel} hands. You can stand up between hands. The others will wait.</p>
+      <form method="dialog"><button value="go" class="main">Bring ${fmt(stake)} chips</button> <button value="stay">Not tonight</button></form>`;
+    el.onclose = () => { if (el.returnValue === 'go' && !this.playing && !this.night) this.stage.run(() => this.startNight()); };
+    document.body.append(el);
+    return el;
+  }
+
+  setNightChips() {
+    this.night.chips.forEach((n, s) => this.game.setChips(s, n));
+    this.game.button = this.night.button;
+    this.game.setBlinds(this.night.blinds);
+  }
+
+  * startNight() {
+    this.bank.take(CONFIG.night.stake);
+    this.night = new PokerNight(); this.nightEnd = null;
+    this.people.forEach((v) => this.relax(v));
+    this.words.fill(null); this.folded.clear();
+    yield* this.clearCards();
+    this.setNightChips();
+    for (let s = 0; s < 5; s++) { this.refill(s, 12); this.people[s - 1]?.cheer(); this.stage.sound.note(s, 0.2); yield 0.14; }
+    yield 0.35;
+    yield* this.newHand();
+  }
+
+  * endNight() {
+    const won = this.nightEnd === 'won'; const { prize } = this.night;
+    this.night = null; this.nightEnd = null;
+    this.ending = won;
+    if (won) {
+      this.bank.give(prize);
+      if (this.progress) this.progress.won = true;
+      this.ui.say(`Every chip on the table is yours. You win poker night, and ${fmt(prize)} chips!`, 5);
+      for (const v of this.people) v.cheer();
+      this.stage.sound.chord(5);
+      yield 2.6;
+      yield CHECKPOINT;
+      this.ending = false;
+      this.onNightWon();
+      return;
+    }
+    this.ui.say('That was your last chip tonight. A good game! Come back for another night whenever you like.', 6);
+    yield 1.6;
+    yield CHECKPOINT;
+    this.people.forEach((v) => this.relax(v));
+    this.words.fill(null); this.folded.clear();
+    yield* this.clearCards();
+    this.setUsualChips();
+    if (!this.rescue()) this.refill(ME, 16);
+    for (let s = 1; s < 5; s++) this.refill(s, 10);
+    yield 0.3;
   }
 
   // Your chips on this table are part of the bank. `reserve` is the part that isn't.
@@ -160,7 +233,7 @@ export class PokerTable {
     if (!this.playing) return;
     this.playing = false;
     this.notes.record(this.game.history);
-    this.settleBank();
+    if (this.night) this.nightEnd = this.night.finish(this.game); else this.settleBank();
   }
 
   * close() {
@@ -171,6 +244,7 @@ export class PokerTable {
     this.words.fill(null); this.pots = null; this.inPot = 0; this.folded.clear();
     this.button.visible = false;
     this.stage.betHeat = 0; this.stage.heatBoost = 0;
+    this.stage.sound.music.duck(1);
     this.dark.snap(0); this.allIn = false; this.hush = false;
     this.stage.background.mesh.material.uniforms.dim.value = 0;
     this.rise.target = 0;
@@ -186,6 +260,12 @@ export class PokerTable {
 
   act(name) {
     const { stage, game } = this;
+    if (name === 'night') {
+      if (this.playing || this.night || stage.director.busy) return;
+      if (this.bank.chips < CONFIG.night.stake) { this.ui.say(`Everyone brings ${fmt(CONFIG.night.stake)} chips to poker night. Come back when you have them.`, 4); return; }
+      this.invite.returnValue = 'stay'; this.invite.showModal();
+      return;
+    }
     if (name === 'skip') { if (this.playing && this.folded.has(ME)) { this.hurry = true; stage.director.skip(); } return; }
     if (stage.director.busy) { stage.director.skip(); return; }
     if (!this.playing) { if (name === 'deal') stage.run(() => this.newHand()); return; }
@@ -297,13 +377,18 @@ export class PokerTable {
     this.people.forEach((v) => this.relax(v));
     yield* this.clearCards();
 
-    // Anyone out of chips buys back in
-    for (let s = 1; s < 5; s++) if (game.players[s].chips < BLIND) {
+    if (this.night) {
+      // Only after closing the page in the middle of the very last hand
+      if (this.night.chips.slice(1).every((n) => !n)) { this.playing = false; this.nightEnd = 'won'; yield* this.endNight(); return; }
+      if (this.night.begin(game)) { ui.say(`The blinds go up to ${fmt(game.blinds.smallBlind)} and ${fmt(game.blinds.bigBlind)}.`, 3); this.stage.sound.note(4, 0.2); }
+    }
+    // On usual nights, anyone out of chips buys back in
+    if (!this.night) for (let s = 1; s < 5; s++) if (game.players[s].chips < BLIND) {
       game.setChips(s, BUY_IN); this.refill(s, 10);
       this.words[s] = ['Buys back in', ''];
       yield 0.25;
     }
-    if (game.players[ME].chips < BLIND && this.reserve) {
+    if (!this.night && game.players[ME].chips < BLIND && this.reserve) {
       this.buyIn(); this.refill(ME, 16);
       ui.say(`You buy back in. You now have ${fmt(game.players[ME].chips)} chips here.`);
     }
@@ -448,7 +533,7 @@ export class PokerTable {
       this.pots = events.find((e) => e.type === 'result').pots;
       this.allIn = mine; // only a hand you are in gets the full show
       if (mine) { // the room goes dark around the table
-        this.dark.target = 1;
+        this.dark.target = 1; stage.sound.music.duck(0.08);
         if (!tuning.reducedMotion) stage.rig.pushTo([0, 2.5, 1.6], 0.22, 0.6, [0, 0, -0.35]);
         stage.sound.heartbeat(0.6);
         yield 0.55;
@@ -467,7 +552,7 @@ export class PokerTable {
     yield* this.gather();
     this.handOver();
     this.allIn = false;
-    this.dark.target = 0; stage.heatBoost = 0;
+    this.dark.target = 0; stage.heatBoost = 0; stage.sound.music.duck(1);
     stage.rig.goHome();
     const { contested, pots, won, put, hands } = result;
     if (contested) hands.forEach((h, s) => { if (h) this.words[s] = [h.name, won[s] ? 'good' : 'done']; });
@@ -503,11 +588,13 @@ export class PokerTable {
     } else { if (won[ME] && !contested) stage.sound.chord(2); yield 0.6; }
     stage.betHeat = 0; this.inPot = 0;
 
+    if (this.nightEnd) { yield 0.5; yield CHECKPOINT; yield* this.endNight(); return; }
     if (this.rescue()) yield 0.6;
     yield CHECKPOINT;
   }
 
   rescue() {
+    if (this.night) return false; // your chips are all in front of you
     const gift = this.bank.rescue();
     if (!gift) return false;
     this.buyIn();
@@ -522,12 +609,16 @@ export class PokerTable {
     ui.setNumber('chips', this.piles[ME].total);
     ui.setNumber('bet', this.inPot);
     this.drawBar();
+    const line = this.night ? `Poker night · blinds ${fmt(game.blinds.smallBlind)}/${fmt(game.blinds.bigBlind)}` : '';
+    const el = document.getElementById('night');
+    if (el && el.textContent !== line) el.textContent = line;
 
     const narrow = small();
     WHO.forEach((who, i) => {
       const seat = i + 1; const { x, z } = SEATS[i];
       const turn = this.playing && game.phase === 'betting' && game.turn === seat;
-      this.tags[seat].set(`${who.name} ${fmt(this.piles[seat].total)}`, `seat ${turn ? 'active' : this.folded.has(seat) ? 'done' : ''}`);
+      const out = this.ending ? true : this.night && !this.playing ? !game.players[seat].chips : this.night && !this.night.chips[seat];
+      this.tags[seat].set(out ? `${who.name} is out` : `${who.name} ${fmt(this.piles[seat].total)}`, `seat ${turn ? 'active' : out || this.folded.has(seat) ? 'done' : ''}`);
       this.tags[seat].at(...this.onPage(x * (i % 3 ? 1 : 0.97), i % 3 ? 0.55 : 0.3, z + (i % 3 ? 0.9 : 0.4)));
       const w = this.words[seat]; const [cx, cz] = SPOT[seat].cards;
       this.says[seat].set(w && !this.hush ? w[0] : '', `say ${w ? w[1] : ''}`);
@@ -553,8 +644,8 @@ export class PokerTable {
     const { ui, game } = this;
     if (!this.myTurn) {
       this.asked = null;
-      if (this.allIn) { ui.setBar(''); return; } // nothing to decide, so nothing in the way
-      ui.setBar(!this.playing ? '<div><button class="main" data-do="deal">Deal</button></div>'
+      if (this.allIn || this.ending) { ui.setBar(''); return; } // nothing to decide, so nothing in the way
+      ui.setBar(!this.playing ? `<div><button class="main" data-do="deal">${this.night ? 'Next hand' : 'Deal'}</button>${this.night ? '' : '<button data-do="night">Poker night</button>'}</div>`
         : this.folded.has(ME) ? '<div><span class="cue">You folded</span><button class="main" data-do="skip">Next hand</button></div>'
           : '<div><span class="cue">Waiting for the others</span></div>');
       return;

@@ -5,16 +5,31 @@ export class WorldUi {
     el.id = 'world-ui';
     el.innerHTML = `
       <div class="corner"><h1></h1><p><span id="purse"></span> chips</p></div>
-      <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys to walk</p>
+      <p class="hint" id="hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to walk, or click where you want to go</p>
       <button class="prompt" id="prompt" hidden><kbd>E</kbd><span></span></button>
-      <section class="talk" id="talk" hidden aria-live="polite"><h2></h2><p></p><button>Next</button></section>`;
+      <section class="talk" id="talk" hidden aria-live="polite"><h2></h2><p></p><button>Next</button></section>
+      <section id="ending"><h2></h2><p></p><button></button></section>`;
     document.body.append(el);
     el.querySelector('h1').textContent = title;
     this.$ = (s) => el.querySelector(s);
     this.$('#prompt').addEventListener('click', onInteract);
     this.$('#talk').addEventListener('click', () => this.next());
+    if (window.matchMedia?.('(pointer: coarse)').matches) this.$('#hint').textContent = 'Tap where you want to walk';
+    document.body.append(this.$('#ending')); // shown when the rest of the village's words are hidden
     this.lines = null;
   }
+
+  // The words over the lantern festival, or null to put them away.
+  ending(words, onDone) {
+    const el = document.getElementById('ending');
+    el.classList.toggle('show', !!words);
+    if (!words) return;
+    ['h2', 'p', 'button'].forEach((s, i) => { el.querySelector(s).textContent = words[i]; });
+    el.querySelector('button').onclick = onDone;
+  }
+
+  // Put a conversation away at once.
+  close() { if (this.talking) { this.lines = []; this.nextLine(); } }
 
   setChips(n) { if (this.chips !== n) { this.chips = n; this.$('#purse').textContent = n.toLocaleString('en-US'); } }
   hideHint() { this.$('#hint').classList.add('gone'); }

@@ -25,7 +25,7 @@ const BOX = { // printed betting boxes: middle and size
   tie: { x: 0, z: 1.1, w: 1.8, d: 1.3, color: '#2f7a4d' },
   banker: { x: 2.35, z: 1.1, w: 2.5, d: 1.3, color: '#a3333a' },
 };
-const TOO_FEW = `Bets here start at ${CONFIG.baccarat.betStep}. Blackjack and roulette take ${CONFIG.blackjack.betStep}, so try one of those.`;
+const TOO_FEW = `Bets here start at ${CONFIG.baccarat.betStep}. The blackjack table takes ${CONFIG.blackjack.betStep}.`;
 const fmt = (n) => n.toLocaleString('en-US');
 
 function boxMesh(side) {

@@ -1,0 +1,68 @@
+import { CONFIG } from '../config.js';
+import { Bank } from './bank.js';
+
+const isChips = (n) => Number.isInteger(n) && n >= 0 && n < 1e12;
+const known = new Map(CONFIG.shop.items.map((item) => [item.id, item]));
+export const SLOTS = [...new Set(CONFIG.shop.items.map((item) => item.slot))];
+const starter = (slot) => CONFIG.shop.items.find((item) => item.slot === slot && item.price === 0).id;
+
+// Everything the game remembers between visits. No graphics and no browser
+// storage in here: it turns into plain data and back.
+export class Progress {
+  // `saved` may be missing, old or damaged. Anything that makes no sense is
+  // replaced by the starting value, so a bad save can never stop the game.
+  constructor(saved) {
+    const s = saved && typeof saved === 'object' ? saved : {};
+    const chips = isChips(s.chips) ? s.chips : CONFIG.bank.start;
+    this.bank = new Bank(chips, isChips(s.best) ? s.best : chips);
+    this.owned = new Set(CONFIG.shop.items.filter((i) => i.price === 0).map((i) => i.id));
+    for (const id of Array.isArray(s.owned) ? s.owned : []) if (known.has(id)) this.owned.add(id);
+    this.wearing = Object.fromEntries(SLOTS.map((slot) => {
+      const id = s.wearing?.[slot];
+      return [slot, this.owned.has(id) && known.get(id).slot === slot ? id : starter(slot)];
+    }));
+    this.met = s.met === true; // has talked to the host
+    this.won = s.won === true; // has won a poker night
+    this.shown = new Set((Array.isArray(s.shown) ? s.shown : []).filter((id) => Object.hasOwn(CONFIG.opensAt, id))); // tables whose cloth has come off
+    const n = s.night;
+    const whole = CONFIG.night.stake * (CONFIG.poker.villagers.length + 1);
+    this.night = n && Array.isArray(n.chips) && n.chips.length === CONFIG.poker.villagers.length + 1 && n.chips.every(isChips)
+      && n.chips[0] > 0 && n.chips.reduce((a, b) => a + b, 0) === whole && isChips(n.hands) && Number.isInteger(n.button) && n.button >= -1 && n.button < n.chips.length
+      ? { chips: [...n.chips], hands: n.hands, button: n.button } : null;
+  }
+
+  // Tables stay open once your best total has reached them.
+  isOpen(table) { return this.bank.best >= CONFIG.opensAt[table]; }
+
+  // Why an item can't be bought, or null if it can.
+  problem(id) {
+    const item = known.get(id);
+    if (!item) return 'unknown';
+    if (this.owned.has(id)) return 'owned';
+    return this.bank.chips - item.price < CONFIG.shop.keep ? 'chips' : null;
+  }
+
+  buy(id) {
+    if (this.problem(id)) return false;
+    this.bank.take(known.get(id).price);
+    this.owned.add(id);
+    this.wear(id);
+    return true;
+  }
+
+  wear(id) {
+    if (!this.owned.has(id)) return false;
+    this.wearing[known.get(id).slot] = id;
+    return true;
+  }
+
+  item(slot) { return known.get(this.wearing[slot]); }
+
+  // `chips` can be lower than the bank says when a bet is still on the table.
+  toJSON(chips = this.bank.chips) {
+    return {
+      version: 1, chips, best: this.bank.best, owned: [...this.owned], wearing: { ...this.wearing },
+      met: this.met, won: this.won, shown: [...this.shown], night: this.night,
+    };
+  }
+}

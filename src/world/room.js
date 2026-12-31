@@ -68,7 +68,7 @@ function drawWheel(g, x, y, r) {
   g.fillStyle = CREAM; g.beginPath(); g.arc(x + r * 0.6, y - r * 0.38, r * 0.14, 0, 7); g.fill();
 }
 
-function signTexture(kind) {
+function signTexture(kind, opensAt = 0) {
   return canvasTexture(256, 300, (g, w, h) => {
     g.fillStyle = CREAM; g.fillRect(0, 0, w, h);
     g.strokeStyle = GOLD; g.lineWidth = 10; g.strokeRect(12, 12, w - 24, h - 24);
@@ -77,7 +77,8 @@ function signTexture(kind) {
     else if (kind === 'poker') { drawSuit(g, 'hearts', w / 2 - 38, 112, 92); drawSuit(g, 'spades', w / 2 + 38, 112, 92); }
     else drawWheel(g, w / 2, 112, 70);
     g.fillStyle = '#3a2010'; g.textAlign = 'center'; g.font = '700 46px "Times New Roman", Times, serif';
-    g.fillText(kind[0].toUpperCase() + kind.slice(1), w / 2, 244, w - 50);
+    g.fillText(kind[0].toUpperCase() + kind.slice(1), w / 2, opensAt ? 228 : 244, w - 50);
+    if (opensAt) { g.fillStyle = '#a03a2c'; g.font = '700 27px "Times New Roman", Times, serif'; g.fillText(`Opens at ${opensAt.toLocaleString('en-US')}`, w / 2, 268, w - 40); }
   });
 }
 
@@ -233,6 +234,7 @@ export class Room {
       b.ring(GOLD, 0.84, 0.05, x, F + 1.32, z);
     });
     this.signFaces = L.SIGNS.map((sign) => this.buildSign(sign));
+    this.signs = Object.fromEntries(L.SIGNS.map((sign, i) => [sign.table, this.signFaces[i]]));
     this.buildLanterns();
 
     this.fire = createFlames();
@@ -257,6 +259,27 @@ export class Room {
     holder.add(group);
     this.piece(holder, 0.18);
     return paint;
+  }
+
+  // A sign with the total that opens its table, or without once it is open.
+  paintSign(table, opensAt) {
+    const paint = this.signs[table];
+    paint.map.dispose();
+    paint.map = signTexture(table, opensAt);
+  }
+
+  // A cloth for a table that isn't open yet. Built around the table's middle.
+  buildCloth({ x, z, bump }, color, dark) {
+    const b = new Builder(); const W = 12.9; const D = 7.9; const r = 2.6;
+    b.box(color, W, 0.5, D, 0, 0.3, 0, { round: 0.24 });
+    for (let i = 0; i < 44; i++) { // folds hanging round a rounded rectangle
+      const a = (i / 44) * Math.PI * 2;
+      const px = Math.sign(Math.cos(a)) * Math.min(W / 2, Math.abs(Math.cos(a)) * 9.2); const pz = Math.sign(Math.sin(a)) * Math.min(D / 2, Math.abs(Math.sin(a)) * 6.2);
+      b.pill(i % 2 ? color : dark, 0.52, 1.05 + (i % 3) * 0.12, px * 0.985, -0.5, pz * 0.985, { rx: Math.sin(a) * 0.08, rz: -Math.cos(a) * 0.08 });
+    }
+    if (bump) b.spin(color, [[2.75, 0.45], [2.5, 0.62], [2.3, 0.95], [1.9, 1.08], [0.6, 1.2], [0, 1.2]], bump.x, 0, bump.z); // something round is hiding under here
+    b.tube(CREAM, 0.42, 0.5, 0.5, 0, 0.8, 0); b.ball('#ffcf7a', 0.2, 0, 1.12, 0, { sy: 1.5 }); // a tea light waiting on top
+    return b.build(this.solid, this.lights.map((l) => ({ ...l, x: l.x - x, z: l.z - z })));
   }
 
   // Paper lanterns: glowing bodies share one draw, caps and cords another.

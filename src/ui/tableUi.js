@@ -66,6 +66,8 @@ export class TableUi {
     this.toastTimer = setTimeout(() => this.toast.classList.remove('show'), seconds * 1000);
   }
 
+  quiet() { clearTimeout(this.toastTimer); this.toast.classList.remove('show'); }
+
   // For screen readers: the result in words, without covering the table.
   announce(text) {
     this.live ??= document.body.appendChild(Object.assign(document.createElement('p'), { className: 'sr-only', ariaLive: 'polite' }));

@@ -66,7 +66,7 @@ export class CardFactory {
     this.renderer = renderer;
     this.geometry = buildCardGeometry();
     this.edge = new THREE.MeshStandardMaterial({ color: '#efe4cb', roughness: 0.35 });
-    this.back = this.material(drawCardBack);
+    this.back = this.material((g) => drawCardBack(g));
     this.faces = new Map();
   }
 
@@ -79,6 +79,13 @@ export class CardFactory {
     map.anisotropy = Math.min(8, this.renderer.capabilities.getMaxAnisotropy());
     this.renderer.initTexture(map); // upload now, not in the middle of a deal
     return new THREE.MeshStandardMaterial({ map, color: CARD_TINT, roughness: 0.55 });
+  }
+
+  // Repaints the one picture every card back shares, so all cards change at once
+  setBack(design) {
+    const { map } = this.back;
+    drawCardBack(map.image.getContext('2d'), design);
+    map.needsUpdate = true;
   }
 
   face(card) {

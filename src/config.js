@@ -11,6 +11,8 @@ export const CONFIG = {
     glow: 0.6, // light bloom
     heat: 0.15, // stands in for bet size until there is real betting
     sound: 0.6,
+    music: 0.5,
+    openAll: false, // opens every table at once
     effects: 'high', // 'high' or 'low'
     reducedMotion: false,
   },
@@ -26,6 +28,40 @@ export const CONFIG = {
     start: 1000,
     gift: 500, // from the host when you go broke
     brokeBelow: 10, // fewer chips than the smallest bet
+  },
+
+  // The most chips you must have held for each table to open. It then stays open.
+  opensAt: { blackjack: 0, roulette: 2000, baccarat: 4000, poker: 8000 },
+
+  // Poker night: the stake each player brings, and how the blinds climb.
+  night: {
+    stake: 2000,
+    handsPerLevel: 5,
+    blinds: [[10, 20], [20, 40], [30, 60], [50, 100], [80, 160], [120, 240], [200, 400], [300, 600], [500, 1000]],
+  },
+
+  // Looks only. Nothing here changes a card, a bet or the odds.
+  shop: {
+    keep: 100, // you can't spend your last chips here
+    items: [
+      { id: 'robe-lake', slot: 'robe', name: 'Lake robe', price: 0, color: '#2f7f8a' },
+      { id: 'robe-moss', slot: 'robe', name: 'Moss robe', price: 200, color: '#5a7f3c' },
+      { id: 'robe-plum', slot: 'robe', name: 'Plum robe', price: 400, color: '#7a3f6b' },
+      { id: 'robe-ember', slot: 'robe', name: 'Ember robe', price: 800, color: '#c4502f' },
+      { id: 'robe-night', slot: 'robe', name: 'Midnight robe', price: 1500, color: '#2a2f5c' },
+      { id: 'hat-feather', slot: 'hat', name: 'Feather cap', price: 0, color: '#d9643f' },
+      { id: 'hat-straw', slot: 'hat', name: 'Straw hat', price: 300, color: '#e3b95c' },
+      { id: 'hat-flowers', slot: 'hat', name: 'Flower crown', price: 700, color: '#e88a8a' },
+      { id: 'hat-star', slot: 'hat', name: 'Star-gazer hat', price: 2500, color: '#3b3f80' },
+      { id: 'lamp-amber', slot: 'lantern', name: 'Amber lantern', price: 0, color: '#ffb347' },
+      { id: 'lamp-rose', slot: 'lantern', name: 'Rose lantern', price: 250, color: '#ff6f8b' },
+      { id: 'lamp-jade', slot: 'lantern', name: 'Jade lantern', price: 500, color: '#5fe08a' },
+      { id: 'lamp-moon', slot: 'lantern', name: 'Moon lantern', price: 1000, color: '#7fb4ff' },
+      { id: 'back-ripple', slot: 'back', name: 'Ripple cards', price: 0, color: '#7d1f33' },
+      { id: 'back-leaf', slot: 'back', name: 'Leaf cards', price: 400, color: '#2c5a3c' },
+      { id: 'back-star', slot: 'back', name: 'Starry cards', price: 900, color: '#232c5e' },
+      { id: 'back-sun', slot: 'back', name: 'Sunrise cards', price: 1800, color: '#b0502a' },
+    ],
   },
 
   blackjack: { decks: 6, reshuffleAt: 0.75, betStep: 10 },

@@ -271,32 +271,61 @@ export function drawCardFace(g, { rank, suit }, { allCorners = false } = {}) {
   });
 }
 
-export function drawCardBack(g) {
+// Patterns for the middle of a card back. The frame and the lantern stay the same.
+const BACKS = {
+  'back-ripple': { base: '#7d1f33', dark: '#5b1425', line: '#e2ab3d', draw: (g, base) => {
+    g.strokeStyle = 'rgba(244,190,96,.55)'; g.lineWidth = 3.5;
+    for (let row = 0; row * 32 < FACE_H + 80; row++) for (let col = -1; col * 64 < FACE_W + 64; col++) {
+      const x = col * 64 + (row % 2) * 32; const y = row * 32;
+      g.fillStyle = base;
+      g.beginPath(); g.arc(x, y, 32, Math.PI, 0); g.fill(); g.stroke();
+      g.beginPath(); g.arc(x, y, 17, Math.PI, 0); g.stroke();
+    }
+  } },
+  'back-leaf': { base: '#2c5a3c', dark: '#1c3d28', line: '#d9c27a', draw: (g) => {
+    g.strokeStyle = 'rgba(217,194,122,.7)'; g.lineWidth = 3;
+    for (let row = 0; row * 58 < FACE_H + 60; row++) for (let col = 0; col * 58 < FACE_W + 60; col++) {
+      g.save(); g.translate(col * 58, row * 58); g.rotate((row + col) % 2 ? 0.8 : -0.8);
+      g.fillStyle = (row + col) % 2 ? '#3f7a50' : '#36694a';
+      g.beginPath(); g.moveTo(0, -27); g.quadraticCurveTo(19, 0, 0, 27); g.quadraticCurveTo(-19, 0, 0, -27); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(0, -20); g.lineTo(0, 20); g.stroke(); g.restore();
+    }
+  } },
+  'back-star': { base: '#232c5e', dark: '#161c42', line: '#e8d9a8', draw: (g) => {
+    for (let i = 0; i < 150; i++) {
+      const x = (i * 97.3) % FACE_W; const y = (i * 173.9) % FACE_H; const r = 2 + (i % 5) * (i % 7 ? 1 : 3);
+      g.fillStyle = i % 3 ? 'rgba(232,217,168,.85)' : 'rgba(150,180,255,.8)';
+      g.beginPath(); // a four-pointed star
+      for (let k = 0; k < 8; k++) { const a = (k * Math.PI) / 4; const d = k % 2 ? r * 0.35 : r * 1.5; g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+      g.fill();
+    }
+  } },
+  'back-sun': { base: '#b0502a', dark: '#7a2f1c', line: '#ffd98a', draw: (g) => {
+    for (let i = 0; i < 48; i += 2) {
+      g.fillStyle = i % 4 ? '#d9803a' : '#e9a04c';
+      g.beginPath(); g.moveTo(FACE_W / 2, FACE_H / 2);
+      g.arc(FACE_W / 2, FACE_H / 2, FACE_H, (i * Math.PI) / 24, ((i + 1) * Math.PI) / 24); g.fill();
+    }
+  } },
+};
+
+export function drawCardBack(g, design = 'back-ripple') {
+  const { base, dark, line, draw } = BACKS[design] ?? BACKS['back-ripple'];
   g.fillStyle = '#fff6e2';
   g.fillRect(0, 0, FACE_W, FACE_H);
   const inset = 26;
   g.save();
   g.beginPath(); g.roundRect(inset, inset, FACE_W - inset * 2, FACE_H - inset * 2, 24); g.clip();
-  g.fillStyle = '#7d1f33';
+  g.fillStyle = base;
   g.fillRect(0, 0, FACE_W, FACE_H);
-  // Overlapping ripples
-  g.strokeStyle = 'rgba(244,190,96,.55)';
-  g.lineWidth = 3.5;
-  for (let row = 0; row * 32 < FACE_H + 80; row++) {
-    for (let col = -1; col * 64 < FACE_W + 64; col++) {
-      const x = col * 64 + (row % 2) * 32; const y = row * 32;
-      g.fillStyle = '#7d1f33';
-      g.beginPath(); g.arc(x, y, 32, Math.PI, 0); g.fill(); g.stroke();
-      g.beginPath(); g.arc(x, y, 17, Math.PI, 0); g.stroke();
-    }
-  }
+  draw(g, base);
   g.restore();
-  g.strokeStyle = '#e2ab3d'; g.lineWidth = 6;
+  g.strokeStyle = line; g.lineWidth = 6;
   g.beginPath(); g.roundRect(inset + 12, inset + 12, FACE_W - inset * 2 - 24, FACE_H - inset * 2 - 24, 16); g.stroke();
-  disc(g, '#e2ab3d', FACE_W / 2, FACE_H / 2, 108, 0);
-  disc(g, '#5b1425', FACE_W / 2, FACE_H / 2, 98, 0);
+  disc(g, line, FACE_W / 2, FACE_H / 2, 108, 0);
+  disc(g, dark, FACE_W / 2, FACE_H / 2, 98, 0);
   g.save();
   g.translate(FACE_W / 2, FACE_H / 2); g.scale(1.75, 1.75);
-  drawLantern(g, 0, 4, '#e2ab3d');
+  drawLantern(g, 0, 4, line);
   g.restore();
 }

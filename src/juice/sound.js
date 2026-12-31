@@ -1,10 +1,11 @@
+import { Music } from './music.js';
 import { tuning } from './tuning.js';
 
 // Every sound is made on the spot from simple waves and noise. No audio files.
 const SCALE = [0, 2, 4, 7, 9]; // a five-note scale: any order sounds pleasant
 
 export class Sound {
-  constructor() { this.ctx = null; this.last = {}; }
+  constructor() { this.ctx = null; this.last = {}; this.music = new Music(); }
 
   // Browsers only allow sound after a click or key press.
   wake() {
@@ -17,9 +18,13 @@ export class Sound {
       this.noise = this.ctx.createBuffer(1, n, n);
       const d = this.noise.getChannelData(0);
       for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+      this.music.start(this.ctx, limiter, this.noise);
     }
     if (this.ctx.state === 'suspended') this.ctx.resume();
   }
+
+  // Quiet while the page is in the background
+  sleep() { if (this.ctx?.state === 'running') this.ctx.suspend(); }
 
   // Stops thirty chips landing at once from becoming a roar.
   ready(name, gap) {
@@ -90,6 +95,7 @@ export class Sound {
     this.hiss('lowpass', 900, 120, 0.55 * power, 0.14);
   }
   tension(length) {
+    this.music.dip(length); // the music holds its breath too
     if (!this.ready('tension', 0.2)) return;
     this.tone('triangle', 82, 123, 0.16, length, length * 0.8);
     this.hiss('bandpass', 300, 1400, 0.1, length, length * 0.9, 3);

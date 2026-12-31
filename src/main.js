@@ -4,6 +4,7 @@ import { installBend } from './juice/bend.js';
 import { Stage } from './juice/stage.js';
 import { loadTuning } from './juice/tuning.js';
 import { Lab } from './tables/lab/lab.js';
+import { buildSettings } from './ui/settings.js';
 import { buildTuningPanel } from './ui/tuningPanel.js';
 
 document.title = CONFIG.title;
@@ -24,11 +25,15 @@ function start() {
   const showPanel = (on) => { panel.hidden = !on; toggle.setAttribute('aria-expanded', on); };
   showPanel(inLab);
   toggle.addEventListener('click', () => { toggle.blur(); showPanel(panel.hidden); });
-  buildTuningPanel(panel, {
-    onQualityChange: () => stage.governor.reset(),
-    getStats: () => stage,
-    link: inLab ? ['./', 'Back to the village'] : ['?lab', 'Open the playground'],
+  if (inLab) buildTuningPanel(panel, { onQualityChange: () => stage.governor.reset(), getStats: () => stage, link: ['./', 'Back to the village'] });
+  else buildSettings(panel, {
+    onChange: (what) => {
+      if (what === 'effects' || what === 'all') stage.governor.reset();
+      if ((what === 'openAll' || what === 'all') && game.mode === 'world') game.refreshTables();
+    },
+    onStartOver: () => game.startOver(),
   });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stage.sound.sleep(); else if (stage.sound.ctx) stage.sound.wake(); });
 
   // ?table=roulette sits you straight down, which is handy without a keyboard
   if (!inLab) game.startAt(query.get('table'));

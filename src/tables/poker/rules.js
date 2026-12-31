@@ -17,6 +17,8 @@ export const RULES = `
   </dl>
   <p>If you go all-in for less than the others, you can only win that much from each of them. The rest makes a side pot.</p>
   <table>${RANKING.map(([a, b]) => `<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</table>
+  <p><strong>Poker night</strong></p>
+  <p>Everyone brings the same chips, nobody buys back in, and the blinds keep rising. Win every chip and the village has something to show you.</p>
   <p><strong>The villagers</strong></p>
   <dl>${CONFIG.poker.villagers.map((v) => `<dt>${v.name}</dt><dd>${v.habit}</dd>`).join('')}</dl>
   <p class="keys">Keys: F fold, C check or call, R raise, Space deal the next hand. Space also hurries things along.</p>`;

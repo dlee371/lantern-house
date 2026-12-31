@@ -61,6 +61,4 @@ Progress is saved in your browser only. Closing the page in the middle of a hand
 
 **What I decided:** the idea and the rules of the project, and what was good enough to keep. Readable, classic cards came first. I sent the chip movement back until it felt right, asked for the baccarat peel to show the number and suit in the corner, chose a separate poker night for the ending, and held the game back from going online until it was finished.
 
-**One real bug testing caught:**
-
-<!-- Left blank on purpose, for the author to fill in. -->
+**One real bug testing caught:** for a while, nobody could walk to the shop. The gaps on both sides of the blackjack table were blocked, partly by two signs. The shop itself had been checked, but only by opening it directly, never by walking there. It came to light when the slot machine was added at the back of the room: a test that explores the floor from the front door reported that the new machine couldn't be reached. The shop, in the same corner, had been cut off all along, and that test had never included it. The signs and the roulette table moved, and the test now has to reach the shop too.

@@ -12,6 +12,7 @@ It uses play chips only. There is no real money, no purchases, no ads, no accoun
 
 - **Blackjack**, **roulette**, **baccarat** with a card you peel yourself, and **no-limit Texas hold'em** against four villagers with their own habits.
 - A **slot machine** with a lever you pull. Its reels are fair, and its rules card shows the exact chance of every win.
+- **Fancy things** to waste your chips on: watches, diamonds, a gold teapot, two vintage cars and a supercar on a spinning stage. They stand around the village, and the shop buys them back for half.
 - Tables open as your best chip total grows: roulette at 2,000, baccarat at 4,000 and poker at 8,000. Settings can open them all at once.
 - A counter with robes, hats, lantern lights and card backs. They change how things look, never the odds.
 - A poker night with rising blinds and no buying back in. Win it to see the ending.
@@ -28,7 +29,7 @@ npm install
 npm run dev
 ```
 
-`npm test` runs the tests, and `npm run build` makes the static site in `dist`. Add `?lab` to the address for the playground, where sliders change how everything feels.
+`npm test` runs the tests, and `npm run build` makes the static site in `dist`. Add `?lab` to the address for the playground, where sliders change how everything feels, or `?rich` to borrow 3,000,000 chips without touching your save.
 
 ## How it's built
 

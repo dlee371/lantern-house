@@ -5,6 +5,7 @@ import { moveCircle } from './collide.js';
 import * as L from './layout.js';
 import { Room } from './room.js';
 import { SkyLanterns } from './festival.js';
+import { Luxury, SPOTS } from './luxury.js';
 import { LOOKS, Villager } from './villager.js';
 
 const SPEED = 11; // walking, in units per second
@@ -45,6 +46,9 @@ export class World {
     this.keeper = add('keeper', L.KEEPER, 0);
     this.player.onStep = () => stage.sound.step();
     this.sky = new SkyLanterns(stage.scene);
+    this.luxury = new Luxury(stage.scene);
+    this.watch = null; // a spot the camera should look at instead of you
+    this.closer = new Spring(0, { frequency: 0.8, damping: 1 }); // 0 = normal distance, 1 = close up
     this.party = null; // everyone outside, during the festival
     this.cloths = {};
     this.greeted = false;
@@ -74,6 +78,15 @@ export class World {
     this.stage.scene.add(v.group);
     old.dispose();
     this.player = v;
+  }
+
+  // Put out the big things you own. `coming` is one that is about to drop in.
+  setLuxury(items, coming = null) {
+    const big = items.filter((i) => SPOTS[i.where]); const keep = new Set(big.map((i) => i.id));
+    for (const id of [...this.luxury.things.keys()]) if (!keep.has(id)) this.luxury.remove(id);
+    for (const item of big) this.luxury.add(item, item.id === coming);
+    this.places = this.places.filter((p) => p.kind !== 'car');
+    for (const i of big) if (i.where !== 'mantel') this.places.push({ kind: 'car', id: i.id, spot: i.where === 'stage' ? { x: 5.2, z: 26.6 } : { x: Math.sign(SPOTS[i.where].x) * 6.6, z: 23 }, height: 1.4, reach: 2.4, label: i.where === 'stage' ? 'Rev the engine' : 'Honk the horn' });
   }
 
   // Cover a table, or take its cloth off with a flourish.
@@ -134,6 +147,7 @@ export class World {
     this.room.setPresence(presence);
     bend.amount.value = BEND * (1 - mix);
     const fall = Math.max(0, 1 - presence - 0.3) / 0.7;
+    this.luxury.setPresence(presence, 46 * fall ** 3);
     this.sky.presence = Math.max(0, 1 - (1 - presence) * 2);
     for (const v of [this.player, this.host, this.keeper, ...this.dealers]) {
       v.group.visible = presence > 0.02;
@@ -151,12 +165,15 @@ export class World {
   // Where the follow camera wants to be right now.
   cameraSpot() {
     const x = this.focus[0].value; const z = this.focus[1].value;
-    return { position: [x, L.FLOOR + CAMERA.up, z + CAMERA.back], look: [x, L.FLOOR + 1.6, z] };
+    const k = 1 - 0.55 * this.closer.value; const y = L.FLOOR + 1.6 + (this.watch?.up ?? 0) * this.closer.value;
+    return { position: [x, y + (CAMERA.up - 1.6) * k, z + CAMERA.back * k], look: [x, y, z] };
   }
 
   aimCamera(snap = false) {
-    this.focus[0].target = Math.max(-8.5, Math.min(8.5, this.pos.x));
-    this.focus[1].target = Math.max(-8.5, Math.min(23, this.pos.z - 1.5));
+    this.closer.target = this.watch ? 1 : 0;
+    this.focus[0].target = this.watch?.x ?? Math.max(-8.5, Math.min(8.5, this.pos.x));
+    this.focus[1].target = this.watch?.z ?? Math.max(-8.5, Math.min(23, this.pos.z - 1.5));
+    if (snap) this.closer.snap(this.closer.target);
     if (snap) for (const f of this.focus) f.snap(f.target);
   }
 
@@ -164,6 +181,7 @@ export class World {
   step(dt, time, walking) {
     this.room.step(dt, time);
     this.sky.step(dt, time);
+    this.luxury.step(dt, time);
     if (!this.room.group.visible) return;
     for (const [id, c] of Object.entries(this.cloths)) if (c.leaving) {
       const k = c.lift.step(dt);
@@ -191,6 +209,7 @@ export class World {
       this.player.group.position.set(this.pos.x, L.FLOOR, this.pos.z);
       this.aimCamera();
       for (const f of this.focus) f.step(dt);
+      this.closer.step(dt);
       bend.origin.value.set(this.focus[0].value, this.focus[1].value);
       this.stage.rig.override = this.cameraSpot();
     }

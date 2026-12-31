@@ -47,6 +47,52 @@ describe('the shop', () => {
   });
 });
 
+describe('luxury items', () => {
+  const rich = (chips = 600000) => new Progress({ chips });
+  it('sells for half, once, and is gone', () => {
+    const p = rich();
+    p.buy('car-tourer');
+    expect(p.bank.chips).toBe(350000);
+    expect(p.worth('car-tourer')).toBe(125000);
+    expect(p.sell('car-tourer')).toBe(125000);
+    expect(p.sell('car-tourer')).toBe(0);
+    expect(p.bank.chips).toBe(475000);
+    expect(p.owned.has('car-tourer')).toBe(false);
+  });
+  it('can never be used to make chips', () => {
+    for (const { id, price } of CONFIG.luxury.items) {
+      const p = rich(5000000); expect(p.buy(id)).toBe(true); p.sell(id);
+      expect(p.bank.chips).toBeLessThan(5000000);
+      expect(Number.isInteger(p.worth(id)) && price > 0).toBe(true);
+    }
+  });
+  it('comes off when sold, and wears one of each kind', () => {
+    const p = rich();
+    p.buy('watch-steel'); p.buy('watch-gold'); p.buy('neck-pearls');
+    expect([p.wearing.wrist, p.wearing.neck]).toEqual(['watch-gold', 'neck-pearls']);
+    p.sell('watch-gold'); expect(p.wearing.wrist).toBeNull();
+    expect(p.takeOff('neck-pearls')).toBe(true); expect(p.owned.has('neck-pearls')).toBe(true);
+  });
+  it('does not buy back clothes, or things you never had', () => {
+    const p = rich(); p.buy('robe-moss');
+    const before = p.bank.chips;
+    for (const id of ['robe-moss', 'robe-lake', 'watch-gold', 'moon']) expect(p.sell(id)).toBe(0);
+    expect(p.bank.chips).toBe(before);
+    expect(p.takeOff('robe-moss')).toBe(false);
+  });
+  it('is still yours after going broke: the gift comes first', () => {
+    const p = rich(5100); p.buy('watch-steel'); p.bank.take(100);
+    expect(p.bank.rescue()).toBe(CONFIG.bank.gift);
+    expect(p.owned.has('watch-steel')).toBe(true);
+  });
+  it('is saved, and a damaged save cannot hand one out', () => {
+    const p = rich(); p.buy('watch-gold'); p.buy('car-runabout');
+    expect(reload(p).toJSON()).toEqual(p.toJSON());
+    const q = new Progress({ wearing: { wrist: 'watch-gold', neck: 'robe-lake' }, owned: ['robe-lake'] });
+    expect([q.wearing.wrist, q.wearing.neck]).toEqual([null, null]);
+  });
+});
+
 describe('saving', () => {
   it('brings everything back', () => {
     const p = new Progress();

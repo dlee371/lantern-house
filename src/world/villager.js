@@ -81,9 +81,33 @@ export class Villager {
         b.ball('#ffffff', 0.035, s * 0.33 + 0.04, 0.06, 0.865);
       }
     });
+    if (look.neck) part(this.torso, 0, 1.44, 0.02, (b) => {
+      const pearls = look.neck === 'neck-pearls';
+      if (look.neck === 'neck-ice') { // two rows of stones and a fox made of them
+        for (const [r, y, size, n] of [[0.73, -0.06, 0.12, 22], [0.66, 0.1, 0.09, 22]]) for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2; b.add(new THREE.OctahedronGeometry(size), i % 2 ? '#ffffff' : '#bfe6ff', Math.sin(a) * r, y - 0.14 * Math.cos(a), Math.cos(a) * r + 0.02, { ry: a }); }
+        b.ball('#f2bd45', 0.3, 0, -0.42, 0.84, { sz: 0.4, sy: 0.85 });
+        for (const s of [-1, 1]) { b.add(new THREE.ConeGeometry(0.12, 0.26, 4), '#ffffff', s * 0.2, -0.15, 0.86, { rz: -s * 0.3 }); b.ball('#2a2028', 0.045, s * 0.1, -0.4, 0.97); }
+        b.add(new THREE.OctahedronGeometry(0.2), '#ffffff', 0, -0.5, 0.92, { sz: 0.5 });
+        return;
+      }
+      if (!pearls) b.ring('#f2bd45', 0.7, 0.055, 0, 0, 0.02, { rx: Math.PI / 2 + 0.2 });
+      else for (let i = 0; i < 20; i++) { const a = (i / 20) * Math.PI * 2; b.ball('#fffaf0', 0.115, Math.sin(a) * 0.71, -0.14 * Math.cos(a), Math.cos(a) * 0.71 + 0.02); }
+      if (!pearls) { b.ball('#f2bd45', 0.25, 0, -0.3, 0.83, { sz: 0.45 }); b.ball('#e0203c', 0.18, 0, -0.3, 0.9, { sz: 0.6 }); }
+    });
     const arm = (s) => part(this.torso, s * 0.62, 1.38, 0, (b) => {
       b.pill(robe, 0.22, 0.55, s * 0.14, -0.35, 0, { rz: s * 0.3 });
       b.ball(skin, 0.21, s * 0.27, -0.8, 0);
+      if (s < 0 && look.wrist) { // on the arm without the lantern
+        const ice = look.wrist === 'watch-ice'; const gold = look.wrist !== 'watch-steel';
+        const metal = gold ? '#f2bd45' : '#cfd8df';
+        b.ring(metal, 0.245, 0.07, s * 0.22, -0.6, 0, { rx: Math.PI / 2, ry: s * 0.3 });
+        b.tube(metal, 0.21, 0.21, 0.12, s * 0.22, -0.6, 0.27, { rx: Math.PI / 2 });
+        b.tube(ice ? '#0f9b62' : gold ? '#26305e' : '#fff6e2', 0.15, 0.15, 0.14, s * 0.22, -0.6, 0.275, { rx: Math.PI / 2 });
+        if (ice) { // a bigger case, ringed with stones, and stones all round the strap
+          b.tube(metal, 0.29, 0.29, 0.1, s * 0.22, -0.6, 0.265, { rx: Math.PI / 2 });
+          for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; b.add(new THREE.OctahedronGeometry(0.07), '#ffffff', s * 0.22 + Math.sin(a) * 0.235, -0.6 + Math.cos(a) * 0.235, 0.34); b.add(new THREE.OctahedronGeometry(0.065), '#d8f0ff', s * 0.22 + Math.sin(a) * 0.31, -0.6, Math.cos(a) * 0.31); }
+        }
+      }
     });
     this.arms = [arm(-1), arm(1)];
     const leg = (s) => part(this.body, s * 0.38, 0.62, 0, (b) => {
@@ -108,6 +132,7 @@ export class Villager {
     this.lean = new Spring(0, { frequency: 1.6, damping: 0.7 });
     this.tilt = new Spring(0, { frequency: 1.5, damping: 0.6 });
     this.arm = new Spring(0, { frequency: 2.4, damping: 0.6 });
+    this.wrist = new Spring(0, { frequency: 2, damping: 0.55 }); // 1 = holding the watch up to look at it
     this.stride = 0; this.pace = 0; this.time = Math.random() * 9; this.blinkIn = 2;
     this.talking = 0; this.seated = false; this.onStep = null; this.waving = false;
     this.glowColor = new THREE.Color(look.glow ?? '#ffb347');
@@ -124,6 +149,13 @@ export class Villager {
   face(angle) {
     const turn = Math.atan2(Math.sin(angle - this.heading.value), Math.cos(angle - this.heading.value));
     this.heading.target = this.heading.value + turn;
+  }
+
+  // Where a piece of jewellery is in the village right now, give or take a little.
+  jewel(where) {
+    const near = () => (Math.random() - 0.5) * 0.5;
+    this.group.updateMatrixWorld(true);
+    return where === 'wrist' ? this.arms[0].localToWorld(new THREE.Vector3(-0.22 + near(), -0.6 + near(), 0.35)) : this.torso.localToWorld(new THREE.Vector3(near() * 2.4, 1.3 + near(), 0.95));
   }
 
   // Push chips forward, or throw the arms up after a win
@@ -161,6 +193,7 @@ export class Villager {
     this.arm.step(dt);
     if (this.seated) for (const a of this.arms) a.rotation.x += this.arm.value * calm;
     if (this.waving) this.arms.forEach((a, i) => { a.rotation.x = -2.7 + Math.sin(this.time * 5 * calm + i) * 0.25; });
+    if (this.wrist.step(dt) > 0.001 || this.wrist.target) { this.arms[0].rotation.x += (-1.25 - this.arms[0].rotation.x) * this.wrist.value; this.arms[0].rotation.z = 0.25 * this.wrist.value; }
     this.head.rotation.z = this.tilt.step(dt) - swing * 0.05 * p * calm + Math.sin(this.time * 0.7) * 0.03;
     this.head.rotation.x = this.talking > 0 ? Math.sin(this.time * 8) * 0.06 : 0;
     this.talking = Math.max(0, this.talking - dt);

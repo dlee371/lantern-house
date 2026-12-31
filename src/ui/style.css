@@ -231,3 +231,13 @@ body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none
 }
 .shop, .rules { scrollbar-width: thin; scrollbar-color: #c9a877 transparent; }
 #panel, #settings { z-index: 5; }
+
+.shop .tabs { display: flex; gap: 8px; margin: 10px 0; }
+.shop .tabs button { background: #e6cc98; color: #6b4a36; padding: 7px 14px; font-size: 14.5px; }
+.shop .tabs button[aria-pressed="true"] { background: #a03a2c; color: #fff; }
+.shop .fancy ul { grid-template-columns: repeat(auto-fill, minmax(134px, 1fr)); }
+.shop .fancy canvas { width: 66px; height: 66px; border-radius: 0; }
+.shop .fancy li button[data-do="main"] { margin-top: auto; }
+.shop li button.sell { background: #e6cc98; color: #6b4a36; }
+.shop li button.sell.sure { background: #a03a2c; color: #fff; }
+.shop li button[hidden], .shop div[hidden] { display: none; }

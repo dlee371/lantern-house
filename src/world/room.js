@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bendPoint } from '../juice/bend.js';
 import { createFlames } from '../juice/payout.js';
 import { tuning } from '../juice/tuning.js';
 import { drawSuit } from '../juice/cardFace.js';
@@ -182,7 +183,9 @@ export class Room {
         b.tube(i % 2 ? '#b9a88c' : '#a8977c', 1.35, 1.4, 0.14, Math.sin(i * 2.1) * 0.35 + (i % 2 ? 0.75 : -0.75), F - 0.04, front + 1.6 + i * 1.75, { sx: 1.15, sz: 0.8, ry: i });
       }
       for (const s of [-1, 1]) {
+        b.box('#a8977c', 8.4, 0.14, 5.4, s * 11.3, F - 0.02, 23.6, { round: 0.06 }); // a gravel bay, in case of a car
         for (let i = 0; i < 16; i++) {
+          if (i === 15 || (i >= 5 && i % 5 < 3)) continue;
           const x = s * (8.6 + (i % 5) * 2.9); const z = 19.4 + Math.floor(i / 5) * 2.9;
           b.ball(i % 3 ? LEAF : LEAF_DARK, 1.75, x + Math.sin(i) * 0.4, F + 1, z, { sy: 0.9 });
           if (i % 2) b.ball(['#f4c05a', '#e88a8a', CREAM][i % 3], 0.24, x + Math.sin(i * 5), F + 2.4, z + Math.cos(i * 3) * 0.7);
@@ -317,11 +320,14 @@ export class Room {
     const shade = 0.1 + 0.9 * Math.max(0, 1 - away * 1.7);
     for (const m of [this.solid, this.floorMaterial, ...this.signFaces]) m.color.setRGB(shade, shade, shade);
     this.fire.material.uniforms.power.value = 0.95 * lit;
+    this.fireY = this.fire.position.y;
   }
 
   step(dt, time) {
     if (!this.group.visible) return;
     this.fire.material.uniforms.time.value += dt * 0.8;
+    // Flames don't bend with the ground by themselves, so sink them to match the hearth
+    this.fire.position.y = bendPoint({ x: L.FIREPLACE.x, y: this.fireY, z: L.FIREPLACE.z }).y;
     const sway = tuning.reducedMotion ? 0 : 0.045;
     const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const one = new THREE.Vector3(1, 1, 1); const p = new THREE.Vector3();
     const axis = new THREE.Vector3(0, 0, 1);

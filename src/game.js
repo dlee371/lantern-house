@@ -13,7 +13,8 @@ import { eraseSave, readSave, writeSave } from './ui/save.js';
 import { Shop } from './ui/shop.js';
 import { SlotMachine } from './tables/slots/slots.js';
 import { WorldUi } from './ui/worldUi.js';
-import { TABLES, stoolOf } from './world/layout.js';
+import { SPOTS } from './world/luxury.js';
+import { FLOOR, TABLES, stoolOf } from './world/layout.js';
 import { World } from './world/world.js';
 
 const SHOT = 1.5; // seconds from standing to seated
@@ -23,9 +24,10 @@ const smooth = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3
 // Joins the two halves of the game. There is one scene and one camera, so going
 // from the room to the table is a camera move, not a change of screen.
 export class Game {
-  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32) } = {}) {
+  constructor(stage, { seed = Math.floor(Math.random() * 2 ** 32), tryOut = false } = {}) {
     this.stage = stage;
-    this.progress = new Progress(readSave());
+    this.progress = new Progress(tryOut ? { chips: 3000000, met: true, shown: Object.keys(CONFIG.opensAt) } : readSave());
+    this.erased = this.tryOut = tryOut; // true = never write a save
     this.bank = this.progress.bank;
     const factory = this.factory = new CardFactory(stage.renderer);
     const shared = { seed, bank: this.bank, onStand: () => this.askToStand(), factory };
@@ -47,9 +49,18 @@ export class Game {
     this.world = new World(stage, this.tables);
     this.ui = new WorldUi({ title: CONFIG.title, onInteract: () => this.interact() });
     this.world.aimCamera(true);
+    this.toShow = []; // just bought, and not yet admired
     this.shop = new Shop({
       progress: this.progress, onRefuse: () => stage.sound.thud(0.2),
       onChange: (item) => { this.wear(item.slot); stage.sound.chip(4); stage.sound.note(3, 0.2); this.save(); },
+      onLuxury: (item, what) => {
+        this.toShow = this.toShow.filter((i) => i.where !== item.where);
+        if (what === 'bought') this.toShow.push(item);
+        if (what === 'sold') for (let i = 0; i < 5; i++) setTimeout(() => stage.sound.chip(4), i * 60);
+        else { stage.sound.chip(4); stage.sound.note(4, 0.2); }
+        this.wear('luxury'); this.save();
+      },
+      onClose: () => this.showOff(),
     });
     if (this.progress.met) this.world.greeted = true;
     this.wear('all');
@@ -75,13 +86,76 @@ export class Game {
     writeSave(text);
   }
 
-  startOver() { this.erased = true; eraseSave(); location.reload(); }
+  startOver() { this.erased = true; if (!this.tryOut) eraseSave(); location.reload(); }
 
   // Put on what the shop says you are wearing.
   wear(slot) {
     const { progress } = this;
     if (slot === 'back' || slot === 'all') this.factory.setBack(progress.wearing.back);
-    if (slot !== 'back') this.world.dress({ robe: progress.item('robe').color, cap: progress.item('hat').color, hat: progress.wearing.hat, glow: progress.item('lantern').color });
+    if (slot !== 'back') this.world.dress({ robe: progress.item('robe').color, cap: progress.item('hat').color, hat: progress.wearing.hat, glow: progress.item('lantern').color, wrist: progress.wearing.wrist, neck: progress.wearing.neck });
+    this.showLuxury();
+  }
+
+  // Everything big you own stands in the village, except what is still on its way.
+  showLuxury(coming = null) {
+    const waiting = new Set(this.toShow.map((i) => i.id));
+    this.world.setLuxury(CONFIG.luxury.items.filter((i) => this.progress.owned.has(i.id) && (i.id === coming || !waiting.has(i.id))), coming);
+  }
+
+  // After shopping: a close look at the new thing, and what the village thinks.
+  showOff() {
+    const item = this.toShow.shift();
+    this.world.player.wrist.target = 0;
+    if (!item) { this.showing = false; this.world.watch = null; this.world.canWalk = true; return; }
+    this.showing = true;
+    this.stage.run(() => this.showOffScript(item));
+  }
+
+  * showOffScript(item) {
+    const { stage, world } = this; const { sound, particles, rig } = stage;
+    const calm = tuning.reducedMotion; const cover = document.getElementById('fade');
+    const spot = SPOTS[item.where];
+    const burst = (x, y, z, n, color) => particles.burst(x - rig.origin[0], y, z - rig.origin[2], n, { color, speed: 3.4, up: 2.8, life: 0.8, size: 0.1 });
+    world.canWalk = false; world.held.clear();
+    if (calm) { cover.classList.add('on'); yield 0.28; }
+    world.watch = spot ? { x: spot.x, z: spot.z, up: spot.y - FLOOR } : { ...world.pos, up: 0.6 };
+    world.aimCamera(calm);
+    this.showLuxury(calm ? null : spot && item.id);
+    if (calm) { cover.classList.remove('on'); yield 0.25; }
+    if (!spot) { // something you wear: turn round and let everyone see
+      yield calm ? 0.1 : 0.7;
+      world.player.face(0); yield 0.25;
+      world.player.squash.velocity = -5; sound.chord(3);
+      if (item.where === 'wrist') world.player.wrist.target = 1;
+      burst(world.pos.x, FLOOR + 2.4, world.pos.z + 0.9, 26, '#ffe08a');
+    } else if (!calm) {
+      yield 1.15;
+      let first = true;
+      sound.swoop(0.6, true);
+      world.luxury.drop(item.id, (hit) => {
+        sound.thud(Math.min(1, hit / 16)); sound.land(1);
+        if (!first) return;
+        first = false; sound.chord(4);
+        if (item.where === 'stage') { sound.rev(); stage.flash('#b58cff', 0.35); burst(spot.x, spot.y + 0.6, spot.z + 1.5, 90, '#7fe9ff'); }
+        burst(spot.x, spot.y + 0.4, spot.z + 1, 60, item.where === 'mantel' ? '#ffd76a' : '#e8dcc0');
+      });
+      yield item.where === 'stage' ? 2.2 : 1;
+    } else sound.chord(4);
+    yield 0.75;
+    yield CHECKPOINT;
+    this.say(item.by, [item.remark], item.by === 'Pip' ? world.keeper : world.host, () => this.showOff());
+  }
+
+  // Diamonds glitter as you walk about.
+  twinkle(dt) {
+    const { wrist, neck } = this.progress.wearing; const { rig, particles } = this.stage;
+    this.nextGlint = (this.nextGlint ?? 0) - dt;
+    if (this.nextGlint > 0 || tuning.reducedMotion) return;
+    this.nextGlint = 0.04 + Math.random() * 0.08;
+    const spots = [wrist === 'watch-ice' && 'wrist', neck === 'neck-ice' && 'neck'].filter(Boolean);
+    if (!spots.length) return;
+    const p = this.world.player.jewel(spots[Math.floor(Math.random() * spots.length)]);
+    particles.burst(p.x - rig.origin[0], p.y, p.z - rig.origin[2], 1, { color: '#eaf6ff', speed: 0.5, up: 0.5, life: 0.4, size: 0.2, gravity: 0, bright: 3.5 });
   }
 
   // Covers and signs. Never called while you are sitting at a table.
@@ -131,19 +205,20 @@ export class Game {
 
   interact() {
     const { near } = this.world;
-    if (this.mode !== 'world' || this.ui.talking || !near) return;
+    if (this.mode !== 'world' || this.ui.talking || this.showing || !near) return;
     this.world.goal = null;
     if (near.kind === 'table') { if (this.isOpen(near.id)) this.sit(near.id); else this.lookAtCloth(near.id); }
     if (near.kind === 'shop') { this.world.held.clear(); this.world.keeper.talking = 0.5; this.stage.sound.blip(); this.shop.open(); }
+    if (near.kind === 'car') { if (near.id === 'car-super') this.stage.sound.rev(); else this.stage.sound.honk(near.id === 'car-tourer'); this.world.luxury.honk(near.id); return; }
     if (near.kind === 'sky') this.festival(true);
     if (near.kind === 'host') this.talkToHost();
   }
 
-  say(name, lines, speaker = null) {
+  say(name, lines, speaker = null, then = () => {}) {
     this.world.canWalk = false;
     this.ui.talk(name, lines, {
       onBlip: () => { if (speaker) { speaker.talking = 0.16; this.stage.sound.blip(); } },
-      onDone: () => { this.world.canWalk = true; },
+      onDone: () => { this.world.canWalk = true; then(); },
     });
   }
 
@@ -369,10 +444,11 @@ export class Game {
     this.sinceSave += dt;
     if (this.sinceSave > 0.5) { this.sinceSave = 0; this.save(); }
     world.step(dt, stage.time, inWorld);
+    if (inWorld) this.twinkle(dt);
     if (this.mode === 'table') this.table.update();
     else {
       ui.setChips(this.bank.chips);
-      const show = inWorld && !ui.talking ? world.near : null;
+      const show = inWorld && !ui.talking && !this.showing ? world.near : null;
       ui.prompt(show, show && world.screenSpot(show));
       ui.step(dt);
     }

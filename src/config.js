@@ -64,6 +64,24 @@ export const CONFIG = {
     ],
   },
 
+  // Expensive things to show off. Pip buys them back whenever you like.
+  // `where`: 'wrist' and 'neck' are worn, the rest stand in the village.
+  luxury: {
+    sellsFor: 0.5, // the share of the price you get back
+    items: [
+      { id: 'watch-steel', where: 'wrist', name: 'Merriwick wristwatch', price: 5000, by: 'Pip', remark: 'Very smart. The kettle still takes four minutes.' },
+      { id: 'neck-pearls', where: 'neck', name: 'String of pearls', price: 8000, by: 'Pip', remark: 'Lovely. My nan had some just like them. Hers were buttons.' },
+      { id: 'watch-gold', where: 'wrist', name: 'Merriwick Moonphase', price: 25000, by: 'Pip', remark: 'It tells you when the moon is out? So does the window.' },
+      { id: 'neck-ruby', where: 'neck', name: 'Halloway ruby', price: 40000, by: 'Pip', remark: 'Ooh, red. That will hide the jam.' },
+      { id: 'car-runabout', where: 'left', name: 'Bumblewick Runabout', price: 60000, by: 'Marrow', remark: 'There is a car in my hedge.' },
+      { id: 'gold-teapot', where: 'mantel', name: 'Solid gold teapot', price: 100000, by: 'Marrow', remark: 'It does not pour. I checked.' },
+      { id: 'car-tourer', where: 'right', name: 'Halloway Grand Tourer', price: 250000, by: 'Marrow', remark: 'What a long car. I believe it is longer than the road.' },
+      { id: 'neck-ice', where: 'neck', name: 'Diamond fox chain', price: 120000, by: 'Pip', remark: 'Careful near the fire, dear. It looks like it might melt.' },
+      { id: 'watch-ice', where: 'wrist', name: 'Merriwick Blizzard', price: 150000, by: 'Pip', remark: 'Is it meant to be that bright? The moths have found you.' },
+      { id: 'car-super', where: 'stage', name: 'Volpino Fulmine', price: 750000, by: 'Marrow', remark: 'Three hundred an hour, you say. The lane is forty steps long.' },
+    ],
+  },
+
   blackjack: { decks: 6, reshuffleAt: 0.75, betStep: 10 },
   slots: { bets: [10, 50, 100, 500] }, // the pictures and what they pay are in engine/slots.js
   roulette: { betStep: 10, history: 10 },

@@ -118,6 +118,12 @@ export class Sound {
   creak(k) { if (this.ready('creak', 0.055)) this.hiss('bandpass', 700 + k * 900 + Math.random() * 300, 500, 0.1, 0.05, 0.01, 3); }
   step() { if (this.ready('step', 0.08)) { this.hiss('lowpass', 420, 160, 0.13, 0.05); this.tone('sine', 120 + Math.random() * 25, 70, 0.07, 0.05); } }
   // Soft syllables while someone talks
+  rev() {
+    if (!this.ready('rev', 0.5)) return;
+    for (const [from, to, length, wait] of [[60, 210, 0.35, 0], [90, 330, 0.8, 0.4]]) for (const n of [1, 1.51]) this.tone('sawtooth', from * n, to * n, 0.09, length, 0.05, wait);
+    this.hiss('lowpass', 300, 1400, 0.25, 1.1, 0.2, 0.8);
+  }
+  honk(low) { if (this.ready('honk', 0.3)) for (const [f, wait] of [[1, 0], [1, 0.2]]) for (const n of low ? [196, 247] : [330, 415]) this.tone('sawtooth', n * f, n * f * 0.98, 0.07, wait ? 0.32 : 0.12, 0.015, wait); }
   blip() { if (this.ready('blip', 0.05)) { const f = 300 + SCALE[Math.floor(Math.random() * 5)] * 16; this.tone('triangle', f, f * 1.06, 0.08, 0.06, 0.008); } }
   swoop(length, down) {
     if (!this.ready('swoop', 0.2)) return;

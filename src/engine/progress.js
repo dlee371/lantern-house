@@ -2,7 +2,8 @@ import { CONFIG } from '../config.js';
 import { Bank } from './bank.js';
 
 const isChips = (n) => Number.isInteger(n) && n >= 0 && n < 1e12;
-const known = new Map(CONFIG.shop.items.map((item) => [item.id, item]));
+const known = new Map([...CONFIG.shop.items, ...CONFIG.luxury.items].map((item) => [item.id, item]));
+const WORN = ['wrist', 'neck']; // luxury you wear: one of each, or nothing
 export const SLOTS = [...new Set(CONFIG.shop.items.map((item) => item.slot))];
 const starter = (slot) => CONFIG.shop.items.find((item) => item.slot === slot && item.price === 0).id;
 
@@ -21,6 +22,10 @@ export class Progress {
       const id = s.wearing?.[slot];
       return [slot, this.owned.has(id) && known.get(id).slot === slot ? id : starter(slot)];
     }));
+    for (const place of WORN) {
+      const id = s.wearing?.[place];
+      this.wearing[place] = this.owned.has(id) && known.get(id).where === place ? id : null;
+    }
     this.met = s.met === true; // has talked to the host
     this.won = s.won === true; // has won a poker night
     this.shown = new Set((Array.isArray(s.shown) ? s.shown : []).filter((id) => Object.hasOwn(CONFIG.opensAt, id))); // tables whose cloth has come off
@@ -52,8 +57,33 @@ export class Progress {
 
   wear(id) {
     if (!this.owned.has(id)) return false;
-    this.wearing[known.get(id).slot] = id;
+    const { slot, where } = known.get(id);
+    if (slot || WORN.includes(where)) this.wearing[slot ?? where] = id;
     return true;
+  }
+
+  // Watches and necklaces can come off again. Clothes are only swapped.
+  takeOff(id) {
+    const { where } = known.get(id) ?? {};
+    if (!where || this.wearing[where] !== id) return false;
+    this.wearing[where] = null;
+    return true;
+  }
+
+  // What Pip pays for something you own, or 0 if it can't be sold.
+  worth(id) {
+    const item = known.get(id);
+    return item?.where && this.owned.has(id) ? Math.floor(item.price * CONFIG.luxury.sellsFor) : 0;
+  }
+
+  // Returns the chips you got.
+  sell(id) {
+    const chips = this.worth(id);
+    if (!chips) return 0;
+    this.takeOff(id);
+    this.owned.delete(id);
+    this.bank.give(chips);
+    return chips;
   }
 
   item(slot) { return known.get(this.wearing[slot]); }

@@ -16,8 +16,9 @@ function start() {
   const inLab = query.has('lab');
   const stage = new Stage(document.getElementById('game'), { position: [0, 9.6, 7.1], look: [0, 0, 0.55] });
   stage.addLights();
+  // ?rich lends you plenty of chips to try things with. Nothing is loaded or saved.
   const seed = query.has('seed') ? Number(query.get('seed')) >>> 0 : undefined;
-  const game = inLab ? new Lab(stage) : new Game(stage, { seed });
+  const game = inLab ? new Lab(stage) : new Game(stage, { seed, tryOut: query.has('rich') });
   stage.onFrame = (dt) => game.update(dt);
 
   const panel = document.getElementById('panel');
